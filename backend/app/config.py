@@ -1,0 +1,52 @@
+"""Typed environment configuration for Rashan360 AI backend."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    """Application settings loaded from environment variables and backend/.env."""
+
+    model_config = SettingsConfigDict(
+        env_file=str(BACKEND_DIR / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    app_name: str = Field(default="Rashan360 AI")
+    app_env: Literal["development", "test", "staging", "production"] = Field(
+        default="development"
+    )
+    app_version: str = Field(default="0.1.0")
+    database_url: str = Field(default="sqlite:///./rashan360.db")
+    cors_origins: str = Field(
+        default="http://127.0.0.1:5173,http://localhost:5173"
+    )
+    log_level: str = Field(default="INFO")
+
+    # Optional in Phase 1; used in Phase 9+ for Gemini / Google ADK
+    gemini_api_key: SecretStr | None = Field(default=None)
+    gemini_model: str = Field(default="")
+    demo_mode: bool = Field(default=False)
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        """Parse comma-separated CORS origins into a clean list."""
+        return [
+            origin.strip()
+            for origin in self.cors_origins.split(",")
+            if origin.strip()
+        ]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return cached Settings instance."""
+    return Settings()

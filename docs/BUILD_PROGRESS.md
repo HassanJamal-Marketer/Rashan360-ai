@@ -1,0 +1,34 @@
+# Rashan360 AI — Build Progress
+
+## Phase Roadmap
+| Phase | Scope | Status |
+| :--- | :--- | :--- |
+| **Phase 1** | Project foundation and persistent instructions | Partial (all code/tests/API/proxy verified; automated Chrome check blocked by remote debugging setting) |
+| **Phase 2** | Premium mobile-first UI/UX | Partial (all 8 pages, design system, i18n EN/UR RTL, demo mode, 13 Vitest + 5 Pytest + lint + build verified; automated Chrome check blocked by remote debugging setting) |
+| **Phase 3** | Database and product normalization | Partial (all 37 SQLAlchemy models, Alembic migration `a305b0b34115`, idempotent seed, finance/unit/normalizer/matcher engines, session+CSRF APIs, frontend API integration, 13 Pytest + 15 Vitest + lint + build verified; automated Chrome browser check blocked by local Chrome remote debugging setting) |
+| **Phase 4** | Official PBS and notified price integration | Partial (PBS integration **PASS**: 3 authentic Weekly SPI Excel Annexures, 2,880 observations, 17 official PBS cities, 12/12 manual audit matches, PricePulse & Dashboard live integration, 35/35 automated tests; Notified-price integration **BLOCKED** due to no verified public download feed on `doi.punjab.gov.pk/prices`; Chrome browser screenshots blocked by local Chrome remote debugging setting) |
+| **Phase 5** | Kiryana Connect and supermarket integration | Partial (Kiryana Connect **PASS**: deterministic text parser, ambiguity blocking, private session-scoped CRUD/confirm/archive/delete, exact unit-price math, consent preference; Retailer integration **PASS for Lahore pilot**: Avenzo Class C connector imported 42 authentic observations, 10/10 live URL verification matches, METRO Lahore 4 physical branches verified, Al-Fatah/Carrefour honestly documented as manual-import-only; 41/41 automated tests; live Chrome browser check blocked by local Chrome remote debugging setting) |
+| **Phase 6** | MartCompare basket comparison engine | Partial (Optimization engine, whole/mixed-package DP, single/multi-store/balanced strategies, 6 ADK-ready tool contracts, immutable comparison snapshots, shopping lists, MartCompare frontend builder & 45/45 automated tests **PASS**; live multi-supermarket comparison limited to 1 connected Lahore retailer [Avenzo] + user Kiryana quotations; Chrome browser screenshots blocked by local Chrome remote debugging setting) |
+| **Phase 7** | Rashan Rescue budget optimization | Pending |
+| **Phase 8** | HaqCheck 2.0 three-layer receipt audit | Pending |
+| **Phase 9** | Gemini and Google ADK orchestration | Pending |
+| **Phase 10** | Adaptive household replanning | Pending |
+| **Phase 11** | PricePulse and personal inflation | Pending |
+| **Phase 12** | Urdu, accessibility, and offline functionality | Pending |
+| **Phase 13** | Comprehensive testing and security | Pending |
+| **Phase 14** | GitHub and deployment | Pending |
+| **Phase 15** | Buildathon submission and presentation | Pending |
+
+## Phase 2 Completed Items
+- Original SVG brand identity (`favicon.svg`, `Brand.tsx`) + full design token system (`index.css`, `docs/DESIGN_SYSTEM.md`, `docs/UI_COMPONENTS.md`).
+- Responsive `AppShell` with collapsible desktop sidebar, sticky top header (`CitySelector`, `LanguageSelector`), `DemoModeBanner`, mobile bottom nav (`Home`, `Budget`, `Scan` modal, `Stores`, `Profile`), and 4-step optional `OnboardingModal`.
+- Versioned `localStorage` state (`AppStateContext.tsx`) with corruption recovery, integer-paisa financial utilities (`utils/finance.ts`), English + Urdu RTL localization (`i18n/translations.ts`), and strict Demo Mode isolation (`data/demoFixtures.ts`).
+- All 8 pages implemented: Home, Rashan Rescue (5-step guided flow + local draft), HaqCheck 2.0 (4-step 3-layer audit + client-side file validation + arithmetic preview), Kiryana Connect (entry modes + local quotation drafts + user-reported badge), MartCompare (filters, modes, honest empty states, demo mode), PricePulse (4 tabs + Recharts + accessible table alternative), Adaptive AI Assistant (quick actions, timeline, approval card), and Settings (Household, Language, Privacy with confirmation dialogs, Data, About with live backend version).
+- Full verification passed: `tsc --noEmit` (0 errors), `eslint` (0 errors), Vitest (`13 passed`), `vite build` (`dist/` built), backend Pytest regression (`5 passed`).
+
+## Pre-Phase 7 Verified Development Checkpoint (2026-12-01)
+- **Standardized Dev Ports**: Backend on `http://127.0.0.1:8001` (avoiding conflict with unrelated local process on port `8000`), Frontend on `http://127.0.0.1:5173`, Vite proxy defaulting to `http://127.0.0.1:8001` ([vite.config.ts](file:///E:/Rashan360/frontend/vite.config.ts), [dev_start.ps1](file:///E:/Rashan360/scripts/dev_start.ps1)).
+- **Verified Authentic DB Counts**: `2,880` PBS observations, `17` verified PBS cities, `16` PBS staple commodities, `42` Avenzo Lahore observations (`2,922` total).
+- **Safe SQLite Backup**: Created via `sqlite3.Connection.backup()` at `backups/rashan360_pre_phase7_20261201.db` (`4,218,880` bytes, `PRAGMA integrity_check = ok`, git-ignored).
+- **Automated Verification**: `45/45` tests passing (`30` Backend Pytest + `15` Frontend Vitest), `0` TS errors, `0` ESLint errors/warnings, `0` Vite build warnings.
+- **Phase 7 Prerequisites Ready**: Salary-cycle budget models (`BudgetCycle`, `BudgetAdjustment`, `Purchase`), pantry (`PantryItem`), requirements (`GroceryRequirement`), and MartCompare optimization engine (`compare_baskets`, `calculate_package_requirements`) are all verified and ready for Phase 7 (Rashan Rescue).
