@@ -223,15 +223,20 @@ export function HomePage() {
         {submittedQuery && (
           <div
             role="status"
-            className="mt-3 flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50 p-3.5 text-xs text-[#2563EB]"
+            className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#BBF7D0] bg-[#DCFCE7]/50 p-3.5 text-xs text-[#14532D]"
           >
-            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <div>
+            <div className="flex items-start gap-2">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <p className="font-semibold">
-                AI Integration Pending (Phase 9) — Query received locally: &ldquo;{submittedQuery}&rdquo;
+                Google ADK Agent ready for: &ldquo;{submittedQuery}&rdquo;
               </p>
-              <p className="mt-0.5 text-blue-800">{t.home.quickAiPendingNotice}</p>
             </div>
+            <Link
+              to={`/assistant?q=${encodeURIComponent(submittedQuery)}`}
+              className="inline-flex min-h-9 items-center rounded-lg bg-[#14532D] px-3 font-semibold text-white hover:bg-[#166534]"
+            >
+              Open in AI Assistant
+            </Link>
           </div>
         )}
       </section>

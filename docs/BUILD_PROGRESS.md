@@ -41,3 +41,12 @@
 - **Migration**: `b801_phase8_haqcheck` (safe pre-Phase 8 SQLite backup at `backups/rashan360_pre_phase8_20261201.db`).
 - **Automated Tests**: `59/59` passing (`44` backend Pytest + `15` frontend Vitest), `0` TS errors, `0` ESLint errors/warnings, `0` Vite build warnings.
 - **Genuine Gemini Verification**: `gemini-3.5-flash-lite` via `google-genai==3.6.1` Interactions API verified on both synthetic printed receipt (`5,535 ms`, `2,610` tokens) and synthetic handwritten Roman Urdu bill (`5,535 ms`, `2,530` tokens).
+
+
+---
+
+## Phase 9: Google ADK Agent Orchestration & Playwright Browser Verification (`2026-12-01`)
+- **Status**: **PASS** (Core Google ADK, genuine live 5-scenario execution, server-controlled approvals, security, and Playwright Chromium desktop+mobile 8-route verification all passing).
+- **Dependencies**: `google-adk==2.15.1`, `google-genai==2.34.0`, `fastapi==0.165.0`, `@playwright/test` + Chromium `159.0.8154.6`.
+- **Migration**: `b901_phase9_adk_assistant (head)` (safe pre-Phase 9 backup at `backups/rashan360_pre_phase9_20261201.db`; local Phases 7–8 checkpoint at `4f9ee23`).
+- **Automated Tests**: **65/65 passing** (`47` backend Pytest + `16` frontend Vitest + `2` Playwright Chromium E2E), `0` TS errors, `0` ESLint errors/warnings, `0` Vite warnings.

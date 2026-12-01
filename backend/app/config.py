@@ -47,6 +47,14 @@ class Settings(BaseSettings):
     ai_rate_limit_per_minute: int = Field(default=15)
     ai_max_retries: int = Field(default=1)
 
+    # Phase 9: Google ADK agent orchestration settings
+    adk_enabled: bool = Field(default=True)
+    adk_model: str = Field(default="gemini-3.5-flash-lite")
+    adk_max_tool_calls: int = Field(default=10)
+    adk_max_turns: int = Field(default=5)
+    adk_request_timeout_seconds: int = Field(default=60)
+    adk_max_input_chars: int = Field(default=2000)
+
     demo_mode: bool = Field(default=False)
 
     @property

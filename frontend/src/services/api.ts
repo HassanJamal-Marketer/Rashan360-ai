@@ -1280,3 +1280,126 @@ export const haqcheckApi = {
       body: { purchase_id: purchaseId },
     }),
 };
+
+// --- Phase 9: Google ADK Assistant API ---
+
+export interface BackendAssistantStatus {
+  enabled: boolean;
+  configured: boolean;
+  available: boolean;
+  adk_version: string;
+  agent_name: string;
+  instruction_version: string;
+  model: string;
+  max_tool_calls: number;
+  max_turns: number;
+  timeout_seconds: number;
+  deterministic_fallback_available: boolean;
+}
+
+export interface BackendAssistantConversation {
+  id: string;
+  title: string;
+  language: string;
+  status: string;
+  message_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BackendAssistantToolEvent {
+  id?: string;
+  message_id?: string | null;
+  tool_name: string;
+  execution_id: string;
+  started_at: string;
+  completed_at: string;
+  duration_ms: number;
+  status: 'completed' | 'failed' | 'blocked';
+  safe_summary: string;
+  source_references: Record<string, unknown>[];
+  error_code: string | null;
+}
+
+export interface BackendAssistantPendingAction {
+  id: string;
+  conversation_id: string;
+  action_type: 'APPROVE_SHOPPING_PLAN' | 'RECORD_RECEIPT_PURCHASE' | 'RECORD_BUDGET_ADJUSTMENT';
+  title: string;
+  summary: string;
+  canonical_payload: Record<string, unknown>;
+  plan_version_id: string | null;
+  status: 'pending' | 'confirmed' | 'cancelled' | 'expired' | 'failed';
+  created_at: string;
+  expires_at: string;
+  resolved_at: string | null;
+  execution_result: Record<string, unknown>;
+}
+
+export interface BackendAssistantMessage {
+  id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  structured_cards: {
+    card_type: string;
+    title: string;
+    data: Record<string, unknown>;
+  }[];
+  source_references: Record<string, unknown>[];
+  model_used: string | null;
+  latency_ms: number | null;
+  usage: Record<string, number>;
+  created_at: string;
+}
+
+export interface BackendConversationDetail {
+  conversation: BackendAssistantConversation;
+  messages: BackendAssistantMessage[];
+  tool_events: BackendAssistantToolEvent[];
+  pending_actions: BackendAssistantPendingAction[];
+}
+
+export interface BackendSendMessageResponse {
+  conversation_id: string;
+  user_message_id: string;
+  assistant_message: BackendAssistantMessage;
+  tool_events: BackendAssistantToolEvent[];
+  pending_actions: Record<string, unknown>[];
+}
+
+export const assistantApi = {
+  getStatus: (signal?: AbortSignal) =>
+    requestJson<BackendAssistantStatus>('/api/v1/assistant/status', { signal }),
+
+  listConversations: (signal?: AbortSignal) =>
+    requestJson<BackendAssistantConversation[]>('/api/v1/assistant/conversations', { signal }),
+
+  createConversation: (title?: string, language: 'en' | 'ur' | 'roman_ur' = 'en') =>
+    requestJson<BackendAssistantConversation>('/api/v1/assistant/conversations', {
+      method: 'POST',
+      body: { title: title || null, language },
+    }),
+
+  getConversation: (id: string) =>
+    requestJson<BackendConversationDetail>(`/api/v1/assistant/conversations/${id}`),
+
+  deleteConversation: (id: string) =>
+    requestJson<void>(`/api/v1/assistant/conversations/${id}`, { method: 'DELETE' }),
+
+  sendMessage: (conversationId: string, content: string) =>
+    requestJson<BackendSendMessageResponse>(
+      `/api/v1/assistant/conversations/${conversationId}/messages`,
+      { method: 'POST', body: { content } }
+    ),
+
+  confirmAction: (actionId: string, expectedPayload?: Record<string, unknown>) =>
+    requestJson<BackendAssistantPendingAction>(`/api/v1/assistant/actions/${actionId}/confirm`, {
+      method: 'POST',
+      body: expectedPayload ? { expected_payload: expectedPayload } : {},
+    }),
+
+  cancelAction: (actionId: string) =>
+    requestJson<BackendAssistantPendingAction>(`/api/v1/assistant/actions/${actionId}/cancel`, {
+      method: 'POST',
+    }),
+};

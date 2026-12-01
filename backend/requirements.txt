@@ -1,6 +1,6 @@
-fastapi==0.115.12
+fastapi==0.165.0
 uvicorn[standard]==0.34.0
-pydantic==2.10.6
+pydantic==2.14.4
 pydantic-settings==2.8.1
 sqlalchemy==2.0.39
 alembic==1.15.1
@@ -9,6 +9,7 @@ tzdata==2025.1
 openpyxl==3.1.5
 pytest==8.3.5
 httpx==0.28.1
-google-genai==3.6.1
+google-genai==2.34.0
+google-adk==2.15.1
 pillow==13.0.0
 python-multipart==0.0.34

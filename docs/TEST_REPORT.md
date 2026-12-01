@@ -164,3 +164,13 @@
 - Genuine live Gemini multimodal integration (`gemini-3.5-flash-lite`): **PASS** (printed + handwritten Roman Urdu synthetic bills; see `docs/HAQCHECK_TEST_REPORT.md`).
 - Authentic PBS live DB benchmark (`white_sugar`, Lahore, `2026-11-26`): **PASS** (`2,880` PBS + `42` Avenzo observations intact).
 - Browser visual verification: **NOT TESTED** (Playwright not installed; Chrome remote debugging disabled).
+
+
+---
+
+## Phase 9 Test Run (`2026-12-01`)
+- Backend Pytest: **47 passed, 0 failed** (including 4-thread concurrent approval lock, replay/expiry/stale/tamper 409, session isolation, CSRF).
+- Frontend Vitest: **16 passed, 0 failed** (including `tests/Assistant.test.tsx`).
+- Playwright Chromium E2E (`desktop-chromium` + `mobile-chromium`, all 8 routes): **2 passed, 0 failed** (`9.5s`, zero console/5xx errors, 6 screenshots captured).
+- Genuine Live Google ADK (`google-adk==2.15.1`, `gemini-3.5-flash-lite`): **5/5 scenarios passed** (`PBS_AUTHENTIC`, `RETAIL_COVERAGE`, `ROMAN_URDU_MULTI_TOOL`, `HAQCHECK_AUDIT`, `PROMPT_INJECTION`).
+- Static & Build: `tsc --noEmit` (`0` errors), `eslint` (`0` errors/warnings), `vite build` (`0` warnings).
