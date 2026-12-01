@@ -131,34 +131,6 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         req_id = request.headers.get("X-Request-ID") or _uuid.uuid4().hex[:16]
         path = request.url.path
 
-        # Public Buildathon demo privacy guard: restrict external AI image extraction to synthetic samples
-        if (
-            settings.public_buildathon_demo
-            and request.method == "POST"
-            and (
-                path.startswith("/api/v1/haqcheck/extract")
-                or path.startswith("/api/v1/haqcheck/quotation-extract")
-            )
-            and request.headers.get("X-Synthetic-Sample", "").lower() != "true"
-        ):
-            body = ErrorResponse(
-                error=ErrorDetail(
-                    code="demo_privacy_restriction",
-                    message=(
-                        "Public Buildathon demo restricts external AI image extraction to "
-                        "supplied synthetic sample receipts. Use a built-in sample image."
-                    ),
-                )
-            )
-            return JSONResponse(
-                status_code=status.HTTP_403_FORBIDDEN,
-                content=body.model_dump(),
-                headers={
-                    "X-Request-ID": req_id,
-                    "Cache-Control": "no-store, private, max-age=0",
-                },
-            )
-
         # Server-side per-session, per-IP, and global rate limiting for AI endpoints
         if request.method == "POST" and any(
             path.startswith(prefix) for prefix in AI_RATE_LIMITED_PREFIXES

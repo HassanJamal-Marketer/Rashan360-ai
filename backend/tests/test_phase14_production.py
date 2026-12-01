@@ -227,25 +227,31 @@ def test_public_buildathon_demo_restrictions_and_global_ai_limit(tmp_path: Path)
         public_buildathon_demo=True,
         ai_rate_limit_per_minute=10,
         ai_ip_rate_limit_per_minute=10,
-        ai_global_rate_limit_per_minute=2,
+        ai_global_rate_limit_per_minute=3,
         ai_global_daily_limit=10,
     )
     app = create_app(settings)
-    with TestClient(app) as c1, TestClient(app) as c2:
+    with (
+        TestClient(app, base_url="https://testserver") as c1,
+        TestClient(app, base_url="https://testserver") as c2,
+    ):
         # /api/v1/version exposes public_buildathon_demo=True
         v = c1.get("/api/v1/version")
         assert v.status_code == 200
         assert v.json()["public_buildathon_demo"] is True
 
-        # Non-synthetic receipt extraction is blocked (403) in public Buildathon demo mode
+        # Unrelated image renamed to an approved sample filename + spoofed header MUST be blocked (403)
         c1.get("/api/v1/household")
         csrf1 = c1.cookies.get(CSRF_COOKIE_NAME)
+        fake_png = b"\x89PNG\r\n\x1a\nfake-unrelated-receipt-bytes-not-approved"
         blocked = c1.post(
             "/api/v1/haqcheck/extract",
-            headers={"X-CSRF-Token": csrf1},
+            files={"file": ("sample_printed_receipt.png", fake_png, "image/png")},
+            data={"consent_granted": "true"},
+            headers={"X-CSRF-Token": csrf1, "X-Synthetic-Sample": "true"},
         )
         assert blocked.status_code == 403
-        assert blocked.json()["error"]["code"] == "demo_privacy_restriction"
+        assert "demo_privacy_restriction" in blocked.json()["error"]["message"]
 
         # Global AI limit cannot be bypassed by opening a second anonymous session
         c2.get("/api/v1/household")

@@ -13,6 +13,7 @@ from app.config import Settings
 AI_RATE_LIMITED_PREFIXES = (
     "/api/v1/assistant/conversations",
     "/api/v1/haqcheck/extract",
+    "/api/v1/haqcheck/shelf/extract",
     "/api/v1/haqcheck/quotation-extract",
 )
 

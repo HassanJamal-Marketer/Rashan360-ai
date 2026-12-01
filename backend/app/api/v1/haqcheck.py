@@ -20,6 +20,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.security.approved_samples import enforce_public_demo_sample_only
 from app.models.base import utcnow
 from app.models.catalog import City
 from app.models.household import ConsentRecord, Household
@@ -301,6 +302,7 @@ async def extract_receipt_endpoint(
     """Validate and extract a printed or handwritten receipt image via Gemini (requires explicit consent)."""
     settings: Settings = request.app.state.settings
     raw_bytes = await file.read(settings.ai_max_file_size_bytes + 1)
+    enforce_public_demo_sample_only(settings, raw_bytes)
     try:
         envelope = extract_receipt_image(
             settings,
@@ -352,6 +354,7 @@ async def extract_shelf_endpoint(
     """Validate and extract a supermarket shelf-label photograph via Gemini (requires explicit consent)."""
     settings: Settings = request.app.state.settings
     raw_bytes = await file.read(settings.ai_max_file_size_bytes + 1)
+    enforce_public_demo_sample_only(settings, raw_bytes)
     try:
         envelope = extract_shelf_price_image(
             settings,
