@@ -197,15 +197,17 @@ class HouseholdEvent(Base):
     __tablename__ = "household_events"
     __table_args__ = (
         CheckConstraint(
-            "event_type IN ('BUDGET_CREATED','BUDGET_ADJUSTED','PURCHASE_CONFIRMED',"
+            "event_type IN ('BUDGET_CREATED','BUDGET_ADJUSTED','BUDGET_CYCLE_UPDATED','PURCHASE_CONFIRMED',"
             "'PANTRY_UPDATED','REQUIREMENT_UPDATED','PRICE_SNAPSHOT_IMPORTED',"
             "'PLAN_APPROVED','PLAN_REVIEW_REQUESTED',"
             "'RETAIL_PRICE_SNAPSHOT_IMPORTED','QUOTATION_CONFIRMED','QUOTATION_UPDATED','QUOTATION_EXPIRED',"
-            "'RECEIPT_CONFIRMED','RECEIPT_AUDITED','RECEIPT_LINKED_TO_PURCHASE')",
+            "'RECEIPT_CONFIRMED','RECEIPT_AUDITED','RECEIPT_LINKED_TO_PURCHASE',"
+            "'PLAN_IMPACT_DETECTED','PLAN_REVISION_PROPOSED','PLAN_REVISION_APPROVED',"
+            "'PLAN_REVISION_REJECTED','PLAN_REVISION_SUPERSEDED')",
             name="ck_household_events_type",
         ),
         CheckConstraint(
-            "event_status IN ('pending','processed','ignored','failed')",
+            "event_status IN ('pending','processing','processed','failed_retryable','failed_terminal','ignored','failed')",
             name="ck_household_events_status",
         ),
         UniqueConstraint("household_id", "idempotency_key", name="uq_events_household_idemp"),
@@ -221,6 +223,14 @@ class HouseholdEvent(Base):
     event_payload: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     event_status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")
     idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    max_retries: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    claimed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    correlation_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    event_source: Mapped[str] = mapped_column(String(48), nullable=False, default="system")
+    state_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    processing_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

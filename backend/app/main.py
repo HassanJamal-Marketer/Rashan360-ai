@@ -40,6 +40,19 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
                 }
             },
         )
+        # Recover any abandoned 'processing' outbox events after a restart
+        try:
+            from app.services.adaptive.event_processor import recover_stale_claims
+
+            with session_factory() as db:
+                recovered = recover_stale_claims(db)
+                if recovered:
+                    logger.info(
+                        "Recovered stale household event claims on startup",
+                        extra={"context": {"recovered_count": recovered}},
+                    )
+        except Exception:
+            logger.debug("Skipping stale-claim recovery on startup", exc_info=True)
         try:
             yield
         finally:

@@ -1403,3 +1403,109 @@ export const assistantApi = {
       method: 'POST',
     }),
 };
+
+// --- Phase 10: Event-Driven Adaptive Replanning & Notifications API ---
+
+export interface BackendAdaptiveRevision {
+  id: string;
+  original_plan_id: string;
+  original_plan_version_id: string;
+  proposed_plan_version_id: string | null;
+  triggering_event_ids: string[];
+  household_state_hash: string;
+  plan_evaluation_status: string;
+  revision_status: string;
+  impact_analysis: Record<string, unknown>;
+  plan_diff: {
+    canonical_product_id: string;
+    change_type: string;
+    previous_cost_pkr?: string;
+    proposed_cost_pkr?: string;
+    financial_impact_pkr?: string;
+    reason: string;
+    requires_approval: boolean;
+  }[];
+  financial_comparison: {
+    original_approved_total_pkr: string;
+    original_remaining_cost_pkr: string;
+    updated_original_remaining_cost_pkr: string | null;
+    revised_remaining_cost_pkr: string | null;
+    actual_remaining_budget_pkr: string;
+    protected_reserve_pkr: string;
+    available_planning_pkr: string;
+    projected_remaining_budget_pkr: string | null;
+    projected_unallocated_pkr: string | null;
+    original_updated_shortfall_pkr: string;
+    remaining_shortfall_pkr: string;
+    estimated_savings_pkr: string | null;
+    note: string;
+  };
+  explanation_text: string;
+  explanation_source: string;
+  pending_action_id: string | null;
+  created_at: string;
+}
+
+export interface BackendHouseholdNotification {
+  id: string;
+  event_id: string | null;
+  revision_id: string | null;
+  notification_type: string;
+  severity: 'info' | 'warning' | 'action_required';
+  title: string;
+  message: string;
+  status: 'unread' | 'read' | 'dismissed' | 'resolved';
+  created_at: string;
+}
+
+export interface BackendAdaptiveStatus {
+  processing_mode: string;
+  scheduled_background_monitoring: boolean;
+  pending_event_count: number;
+  open_revision_count: number;
+  unread_notification_count: number;
+  latest_revision: BackendAdaptiveRevision | null;
+}
+
+export const adaptiveApi = {
+  getStatus: (signal?: AbortSignal) =>
+    requestJson<BackendAdaptiveStatus>('/api/v1/adaptive/status', { signal }),
+
+  listReviews: (signal?: AbortSignal) =>
+    requestJson<BackendAdaptiveRevision[]>('/api/v1/adaptive/reviews', { signal }),
+
+  evaluate: () =>
+    requestJson<{
+      processed_events: number;
+      plan_evaluation_status: string;
+      revision: BackendAdaptiveRevision | null;
+    }>('/api/v1/adaptive/evaluate', { method: 'POST' }),
+
+  prepareApproval: (revisionId: string) =>
+    requestJson<{
+      action_id: string;
+      revision_id: string;
+      title: string;
+      summary: string;
+      canonical_payload: Record<string, unknown>;
+      status: string;
+    }>(`/api/v1/adaptive/revisions/${revisionId}/prepare-approval`, { method: 'POST' }),
+
+  rejectRevision: (revisionId: string) =>
+    requestJson<BackendAdaptiveRevision>(`/api/v1/adaptive/revisions/${revisionId}/reject`, {
+      method: 'POST',
+    }),
+
+  listNotifications: (signal?: AbortSignal) =>
+    requestJson<BackendHouseholdNotification[]>('/api/v1/notifications', { signal }),
+
+  markRead: (id: string) =>
+    requestJson<BackendHouseholdNotification>(`/api/v1/notifications/${id}/read`, {
+      method: 'POST',
+    }),
+
+  dismissNotification: (id: string) =>
+    requestJson<BackendHouseholdNotification>(`/api/v1/notifications/${id}/dismiss`, {
+      method: 'POST',
+    }),
+};

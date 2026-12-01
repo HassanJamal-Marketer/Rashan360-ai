@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from app.tools.adaptive_tools import build_adaptive_tools
 from app.tools.context import ToolExecutionContext
 from app.tools.haqcheck_tools import build_haqcheck_tools
 from app.tools.household_tools import build_household_tools
@@ -70,11 +71,21 @@ TOOL_GROUP_CATALOG: list[dict[str, Any]] = [
             "prepare_budget_adjustment",
         ],
     },
+    {
+        "group": "adaptive_replanning",
+        "classification": "READ_ONLY / CALCULATE / REQUIRES_CONFIRMATION",
+        "tools": [
+            "get_pending_plan_reviews",
+            "get_plan_impact_analysis",
+            "evaluate_active_plan",
+            "prepare_revision_approval",
+        ],
+    },
 ]
 
 
 def build_all_agent_tools(ctx: ToolExecutionContext) -> list[Callable[..., dict[str, Any]]]:
-    """Assemble all 22 session-bound, typed ADK tool functions."""
+    """Assemble all 26 session-bound, typed ADK tool functions."""
     return [
         *build_household_tools(ctx),
         *build_market_tools(ctx),
@@ -82,4 +93,5 @@ def build_all_agent_tools(ctx: ToolExecutionContext) -> list[Callable[..., dict[
         *build_optimization_tools(ctx),
         *build_haqcheck_tools(ctx),
         *build_plan_tools(ctx),
+        *build_adaptive_tools(ctx),
     ]

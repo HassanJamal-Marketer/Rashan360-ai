@@ -86,7 +86,7 @@ class AssistantPendingAction(Base):
     __tablename__ = "assistant_pending_actions"
     __table_args__ = (
         CheckConstraint(
-            "action_type IN ('APPROVE_SHOPPING_PLAN','RECORD_RECEIPT_PURCHASE','RECORD_BUDGET_ADJUSTMENT')",
+            "action_type IN ('APPROVE_SHOPPING_PLAN','APPROVE_PLAN_REVISION','RECORD_RECEIPT_PURCHASE','RECORD_BUDGET_ADJUSTMENT')",
             name="ck_asst_action_type",
         ),
         CheckConstraint(

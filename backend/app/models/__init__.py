@@ -1,5 +1,6 @@
 """Export all SQLAlchemy ORM models so Base.metadata discovers every table."""
 
+from app.models.adaptive import AdaptivePlanRevision, HouseholdNotification
 from app.models.assistant import (
     AssistantConversation,
     AssistantMessage,
@@ -57,11 +58,13 @@ from app.models.pricing import (
 )
 
 __all__ = [
+    "AdaptivePlanRevision",
     "AssistantConversation",
     "AssistantMessage",
     "AssistantPendingAction",
     "AssistantToolEvent",
     "AuditFinding",
+    "HouseholdNotification",
     "Brand",
     "BudgetAdjustment",
     "BudgetCycle",

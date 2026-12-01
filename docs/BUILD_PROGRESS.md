@@ -10,9 +10,9 @@
 | **Phase 5** | Kiryana Connect and supermarket integration | Partial (Kiryana Connect **PASS**: deterministic text parser, ambiguity blocking, private session-scoped CRUD/confirm/archive/delete, exact unit-price math, consent preference; Retailer integration **PASS for Lahore pilot**: Avenzo Class C connector imported 42 authentic observations, 10/10 live URL verification matches, METRO Lahore 4 physical branches verified, Al-Fatah/Carrefour honestly documented as manual-import-only; 41/41 automated tests; live Chrome browser check blocked by local Chrome remote debugging setting) |
 | **Phase 6** | MartCompare basket comparison engine | Partial (Optimization engine, whole/mixed-package DP, single/multi-store/balanced strategies, 6 ADK-ready tool contracts, immutable comparison snapshots, shopping lists, MartCompare frontend builder & 45/45 automated tests **PASS**; live multi-supermarket comparison limited to 1 connected Lahore retailer [Avenzo] + user Kiryana quotations; Chrome browser screenshots blocked by local Chrome remote debugging setting) |
 | **Phase 7** | Rashan Rescue budget optimization | Partial (Salary-cycle budget math, reserve protection, priority/expiry-aware pantry allocation, MartCompare-backed budget optimizer, shortfall & scenarios, immutable plan approval, idempotent purchase accounting, 10 ADK tool contracts, `/rescue` & Home live integration, and 49/49 automated tests **PASS**; live multi-retailer breadth bounded by Phase 5 access policies; Chrome browser screenshots blocked by local Chrome remote debugging setting) |
-| **Phase 8** | HaqCheck 2.0 three-layer receipt audit | Pending |
-| **Phase 9** | Gemini and Google ADK orchestration | Pending |
-| **Phase 10** | Adaptive household replanning | Pending |
+| **Phase 8** | HaqCheck 2.0 three-layer receipt audit | Partial (Core three-layer audit + genuine Gemini multimodal **PASS**; Punjab DOI notified-price acquisition remains **BLOCKED**) |
+| **Phase 9** | Gemini and Google ADK orchestration | Done (`google-adk==2.15.1`, 22 typed tools, genuine live 5-scenario ADK traces, server-controlled approvals, Playwright Chromium Desktop+Mobile verification, 65/65 tests **PASS**) |
+| **Phase 10** | Adaptive household replanning | Done (Durable SQLite outbox processor, startup stale-claim recovery, deterministic evaluator/diff/replanning, Fixtures A–H verified, 4 ADK adaptive tools [26 total], genuine live ADK adaptive check, `AdaptiveReviewPanel` on Home & Rescue, 79/79 automated tests **PASS**; scheduled background daemon explicitly `False`) |
 | **Phase 11** | PricePulse and personal inflation | Pending |
 | **Phase 12** | Urdu, accessibility, and offline functionality | Pending |
 | **Phase 13** | Comprehensive testing and security | Pending |
@@ -50,3 +50,12 @@
 - **Dependencies**: `google-adk==2.15.1`, `google-genai==2.34.0`, `fastapi==0.165.0`, `@playwright/test` + Chromium `159.0.8154.6`.
 - **Migration**: `b901_phase9_adk_assistant (head)` (safe pre-Phase 9 backup at `backups/rashan360_pre_phase9_20261201.db`; local Phases 7–8 checkpoint at `4f9ee23`).
 - **Automated Tests**: **65/65 passing** (`47` backend Pytest + `16` frontend Vitest + `2` Playwright Chromium E2E), `0` TS errors, `0` ESLint errors/warnings, `0` Vite warnings.
+
+---
+
+## Phase 10: Event-Driven Adaptive Household Replanning (`2026-12-01`)
+- **Status**: **PASS** (Core durable SQLite outbox event processing, deterministic evaluator/diff/replanning, partial-purchase accounting, server-controlled `APPROVE_PLAN_REVISION` atomic approval, 4 ADK adaptive tools [26 total across 7 groups], live ADK adaptive explanation, `AdaptiveReviewPanel` mounted on Home & Rescue, and Playwright Desktop+Mobile E2E all verified).
+- **Migration**: `b1001_phase10_adaptive (head)` (safe pre-Phase 10 SQLite backup at `backups/rashan360_pre_phase10_20261201.db`).
+- **Automated Tests**: **79/79 passing** (`57` backend Pytest + `18` frontend Vitest + `4` Playwright Chromium E2E), `0` TS errors, `0` ESLint errors/warnings, `0` Vite warnings.
+- **Authentic DB Integrity**: `2,880` PBS observations + `42` Avenzo observations untouched; zero synthetic fixture leakage.
+- **Honest Operational Scope**: Processing mode is `durable_sqlite_outbox_post_commit` with startup stale-claim recovery (`scheduled_background_monitoring: False`).

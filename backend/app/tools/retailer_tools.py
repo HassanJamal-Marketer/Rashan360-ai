@@ -86,7 +86,7 @@ def build_retailer_tools(ctx: ToolExecutionContext) -> list[Callable[..., dict[s
                 eligible.append(r)
 
             offers: list[dict[str, Any]] = []
-            for r in eligible[:25]:
+            for r in eligible[:10]:
                 cp = ctx.db.get(CanonicalProduct, r.canonical_product_id)
                 store = ctx.db.get(Store, r.optional_store_id) if r.optional_store_id else None
                 shop = (

@@ -23,6 +23,7 @@ import {
   PageHeader,
 } from '../components/shared/StatusComponents';
 import { useAppState } from '../context/AppStateContext';
+import { AdaptiveReviewPanel } from '../features/adaptive/AdaptiveReviewPanel';
 import { SourceFreshnessIndicator } from '../features/compare/RetailCards';
 import {
   api,
@@ -163,6 +164,8 @@ export function HomePage() {
               : 'no_active_plan'
         }
       />
+
+      {!demoMode && <AdaptiveReviewPanel compact />}
 
       {!demoMode && plannerState?.active_plan && (
         <section className="rounded-2xl border border-green-200 bg-[#DCFCE7]/40 p-4 text-xs">

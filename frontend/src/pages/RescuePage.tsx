@@ -17,6 +17,7 @@ import {
 } from '../components/ui/FormControls';
 import { useAppState } from '../context/AppStateContext';
 import { DEMO_PANTRY, DEMO_REQUIREMENTS } from '../data/demoFixtures';
+import { AdaptiveReviewPanel } from '../features/adaptive/AdaptiveReviewPanel';
 import { RescueOptimizationPanel } from '../features/rescue/RescueOptimizationPanel';
 import { ShoppingPlanSummary } from '../features/rescue/RescueResultComponents';
 import {
@@ -276,6 +277,8 @@ export function RescuePage() {
           {rowError}
         </div>
       )}
+
+      {!demoMode && <AdaptiveReviewPanel />}
 
       {/* Stepper */}
       <nav aria-label="Rashan Rescue steps" className="flex gap-1.5 overflow-x-auto pb-1">

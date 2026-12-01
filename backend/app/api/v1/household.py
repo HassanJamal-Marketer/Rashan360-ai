@@ -60,6 +60,7 @@ from app.schemas.phase3 import (
     RequirementUpdate,
 )
 from app.security.session import get_current_household, get_db
+from app.services.adaptive.event_processor import process_pending_events_for_household
 from app.services.events import record_household_event
 from app.services.product_matcher import ProductMatcher
 from app.services.product_normalizer import ProductNormalizer
@@ -320,6 +321,7 @@ def add_budget_adjustment(
         idempotency_key=idemp,
     )
     db.commit()
+    process_pending_events_for_household(db, household_id=household.id)
     return _build_budget_out(db, cycle)
 
 
@@ -1062,6 +1064,7 @@ def confirm_purchase(
         idempotency_key=f"purchase_confirmed:{payload.idempotency_key}",
     )
     db.commit()
+    process_pending_events_for_household(db, household_id=household.id)
     db.refresh(purchase)
     return PurchaseOut(
         id=purchase.id,

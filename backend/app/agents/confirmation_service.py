@@ -21,10 +21,12 @@ from sqlalchemy.orm import Session
 
 _CONFIRM_LOCK = threading.Lock()
 
+from app.models.adaptive import AdaptivePlanRevision
 from app.models.assistant import AssistantPendingAction
 from app.models.base import utcnow
 from app.models.household import BudgetAdjustment, BudgetCycle
 from app.models.planning import ShoppingPlan, ShoppingPlanVersion
+from app.services.adaptive.notification_service import resolve_notifications_for_revision
 from app.services.events import record_household_event
 from app.services.haqcheck.receipt_service import record_confirmed_receipt_purchase
 from app.tools.context import ToolExecutionContext
@@ -139,6 +141,13 @@ def _confirm_pending_action_locked(
     if current_hash != action.household_state_hash:
         action.status = "expired"
         action.resolved_at = now
+        if action.action_type == "APPROVE_PLAN_REVISION":
+            rev_id = stored_payload.get("revision_id")
+            if rev_id:
+                rev_obj = db.get(AdaptivePlanRevision, rev_id)
+                if rev_obj is not None and rev_obj.revision_status in ("PROPOSED", "AWAITING_APPROVAL"):
+                    rev_obj.revision_status = "SUPERSEDED"
+                    rev_obj.resolved_at = now
         db.commit()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -209,6 +218,72 @@ def _confirm_pending_action_locked(
             exec_result = {
                 "plan_id": sp.id,
                 "plan_version_id": spv.id,
+                "plan_status": "approved",
+                "budget_deducted": False,
+            }
+        elif action.action_type == "APPROVE_PLAN_REVISION":
+            rev_id = stored_payload["revision_id"]
+            rev = db.scalar(
+                select(AdaptivePlanRevision).where(
+                    AdaptivePlanRevision.id == rev_id,
+                    AdaptivePlanRevision.household_id == household_id,
+                )
+            )
+            if rev is None or rev.revision_status not in {"PROPOSED", "AWAITING_APPROVAL"}:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Target plan revision is no longer eligible for approval.",
+                )
+            sp = db.scalar(
+                select(ShoppingPlan).where(
+                    ShoppingPlan.id == rev.original_plan_id,
+                    ShoppingPlan.household_id == household_id,
+                )
+            )
+            orig_ver = db.get(ShoppingPlanVersion, rev.original_plan_version_id)
+            prop_ver = (
+                db.get(ShoppingPlanVersion, rev.proposed_plan_version_id)
+                if rev.proposed_plan_version_id
+                else None
+            )
+            if sp is None or prop_ver is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Target shopping plan version not found.",
+                )
+            if orig_ver is not None and sp.active_version_id and sp.active_version_id != orig_ver.id:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Original approved plan version has already been superseded.",
+                )
+            if orig_ver is not None:
+                orig_ver.approval_status = "superseded"
+            prop_ver.approval_status = "approved"
+            prop_ver.approved_at = now
+            sp.plan_status = "approved"
+            sp.active_version_id = prop_ver.id
+            sp.updated_at = now
+            rev.revision_status = "APPROVED"
+            rev.resolved_at = now
+            resolve_notifications_for_revision(db, household_id=household_id, revision_id=rev.id)
+            record_household_event(
+                db,
+                household_id=household_id,
+                event_type="PLAN_REVISION_APPROVED",
+                entity_type="adaptive_plan_revision",
+                entity_id=rev.id,
+                payload={
+                    "plan_id": sp.id,
+                    "superseded_version_id": rev.original_plan_version_id,
+                    "activated_version_id": prop_ver.id,
+                },
+                idempotency_key=f"plan_rev_approved:{rev.id}",
+            )
+            exec_result = {
+                "revision_id": rev.id,
+                "plan_id": sp.id,
+                "activated_version_id": prop_ver.id,
+                "superseded_version_id": rev.original_plan_version_id,
                 "plan_status": "approved",
                 "budget_deducted": False,
             }
