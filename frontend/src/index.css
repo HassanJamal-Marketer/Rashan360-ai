@@ -23,7 +23,31 @@
   }
 
   html[dir="rtl"] {
-    font-family: "Noto Sans Arabic", "Inter", ui-sans-serif, system-ui, sans-serif;
+    font-family: "Noto Sans Arabic", "Segoe UI", "Tahoma", ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.7;
+  }
+
+  .bidi-isolate {
+    direction: ltr;
+    unicode-bidi: isolate;
+    display: inline-block;
+  }
+
+  .skip-link {
+    position: absolute;
+    inset-inline-start: -9999px;
+    top: 0.5rem;
+    z-index: 50;
+    background: #14532D;
+    color: #FFFFFF;
+    padding: 0.625rem 1rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .skip-link:focus {
+    inset-inline-start: 1rem;
   }
 
   button,

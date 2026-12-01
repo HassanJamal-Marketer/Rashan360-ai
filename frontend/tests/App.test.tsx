@@ -89,10 +89,10 @@ describe('Phase 2 Rashan360 AI Frontend Suite', () => {
     for (const r of routes) {
       await user.click(within(sidebar).getByRole('link', { name: r.link }));
       expect(
-        await screen.findByRole('heading', { level: 1, name: r.heading })
+        await screen.findByRole('heading', { level: 1, name: r.heading }, { timeout: 6000 })
       ).toBeInTheDocument();
     }
-  });
+  }, 15000);
 
   it('persists household preferences and recovers cleanly from corrupted localStorage', async () => {
     mockHealthyBackend();

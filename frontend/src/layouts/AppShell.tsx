@@ -16,6 +16,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Brand } from '../components/shared/Brand';
+import { OfflineAndPwaBanner } from '../components/shared/OfflineAndPwaBanner';
 import { OnboardingModal } from '../components/shared/OnboardingModal';
 import { CitySelector, LanguageSelector } from '../components/shared/Selectors';
 import { DemoModeBanner } from '../components/shared/StatusComponents';
@@ -188,6 +189,9 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+      <a href="#main-content" className="skip-link">
+        {t.nav.home === 'ہوم' ? 'اصل مواد پر جائیں' : 'Skip to main content'}
+      </a>
       <DesktopSidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
@@ -195,6 +199,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <DemoModeBanner />
+        <OfflineAndPwaBanner />
 
         <header className="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
@@ -232,7 +237,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-24 sm:px-6 lg:pb-10">
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-24 sm:px-6 lg:pb-10">
           <Outlet />
         </main>
       </div>

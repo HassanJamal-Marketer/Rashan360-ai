@@ -79,6 +79,32 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         allow_headers=["Content-Type", "Accept", "X-CSRF-Token"],
     )
 
+    PRIVATE_API_PREFIXES = (
+        "/api/v1/household",
+        "/api/v1/planner",
+        "/api/v1/haqcheck",
+        "/api/v1/quotations",
+        "/api/v1/assistant",
+        "/api/v1/adaptive",
+        "/api/v1/notifications",
+        "/api/v1/analytics/baskets",
+        "/api/v1/analytics/spending",
+        "/api/v1/analytics/budget",
+        "/api/v1/analytics/purchasing-power",
+        "/api/v1/analytics/insights",
+    )
+
+    @application.middleware("http")
+    async def private_cache_control_middleware(request: Request, call_next):
+        response = await call_next(request)
+        path = request.url.path
+        if any(path.startswith(prefix) for prefix in PRIVATE_API_PREFIXES):
+            response.headers["Cache-Control"] = "no-store, private, max-age=0"
+            response.headers["Pragma"] = "no-cache"
+        elif path.startswith("/api/v1/prices") or path.startswith("/api/v1/analytics/market") or path.startswith("/api/v1/catalog"):
+            response.headers.setdefault("Cache-Control", "public, max-age=300")
+        return response
+
     @application.exception_handler(StarletteHTTPException)
     async def http_exception_handler(
         request: Request, exc: StarletteHTTPException
