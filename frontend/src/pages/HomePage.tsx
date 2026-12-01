@@ -215,7 +215,7 @@ export function HomePage() {
             value={aiQuery}
             onChange={(e) => setAiQuery(e.target.value)}
             placeholder={t.home.quickAiPlaceholder}
-            className="min-h-11 flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:border-[#16A34A] focus:bg-white focus:outline-none"
+            className="min-h-11 flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-sm text-[#0F172A] placeholder:text-[#475569] focus:border-[#16A34A] focus:bg-white focus:outline-none"
           />
           <button
             type="submit"
@@ -362,7 +362,7 @@ export function HomePage() {
                 : 'none yet — manual import available'}
               )
             </p>
-            <p className="mt-1 text-[#64748B]">
+            <p className="mt-1 text-[#475569]">
               Selected city ({cityName}):{' '}
               {retailStatus.covered_cities.includes(effectivePrefs.cityId)
                 ? 'Live retailer delivery observations available.'

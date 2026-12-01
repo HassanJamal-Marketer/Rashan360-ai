@@ -1,0 +1,50 @@
+# Render Blueprint for Rashan360 AI — Temporary Buildathon PWA Demo (Free Tier)
+# Official spec: https://render.com/docs/blueprint-spec
+# NOTE: Render Free Web Services use ephemeral storage and spin down after 15 min idle.
+# Never commit GEMINI_API_KEY; enter it directly in the Render Dashboard (sync: false).
+
+services:
+  - type: web
+    name: rashan360-ai
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeploy: false
+    healthCheckPath: /api/v1/health/ready
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_VERSION
+        value: 0.1.0-buildathon
+      - key: SERVE_FRONTEND_DIST
+        value: "true"
+      - key: FRONTEND_DIST_DIR
+        value: /app/frontend/dist
+      - key: DATABASE_URL
+        value: sqlite:////data/rashan360.db
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      - key: HSTS_ENABLED
+        value: "true"
+      - key: PUBLIC_BUILDATHON_DEMO
+        value: "true"
+      - key: GEMINI_ENABLED
+        value: "true"
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: ADK_ENABLED
+        value: "true"
+      - key: ADK_MODEL
+        value: gemini-3.5-flash-lite
+      - key: AI_RATE_LIMIT_PER_MINUTE
+        value: "10"
+      - key: AI_IP_RATE_LIMIT_PER_MINUTE
+        value: "20"
+      - key: AI_GLOBAL_RATE_LIMIT_PER_MINUTE
+        value: "45"
+      - key: AI_GLOBAL_DAILY_LIMIT
+        value: "300"
+      - key: GEMINI_API_KEY
+        sync: false

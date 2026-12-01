@@ -14,6 +14,7 @@ export interface VersionResponse {
   app_name: string;
   version: string;
   environment: string;
+  public_buildathon_demo?: boolean;
 }
 
 export interface ApiErrorEnvelope {

@@ -47,7 +47,7 @@ export default defineConfig({
           // STRICT SECURITY: Private household APIs are NEVER cached in Service Worker
           {
             urlPattern: ({ url }) =>
-              /^\/api\/v1\/(household|planner|haqcheck|quotations|assistant|adaptive|notifications|compare|analytics\/(baskets|spending|budget|purchasing-power|insights))/.test(
+              /^\/api\/v1\/(household|budget|purchases|pantry|requirements|planner|haqcheck|quotations|assistant|adaptive|notifications|compare|analytics\/(baskets|spending|budget|purchasing-power|insights))/.test(
                 url.pathname
               ),
             handler: 'NetworkOnly',

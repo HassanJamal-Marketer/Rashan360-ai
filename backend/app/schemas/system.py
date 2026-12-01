@@ -27,6 +27,7 @@ class VersionResponse(BaseModel):
     app_name: str
     version: str
     environment: str
+    public_buildathon_demo: bool = False
 
 
 class AIStatusResponse(BaseModel):

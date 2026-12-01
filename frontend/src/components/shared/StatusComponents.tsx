@@ -22,7 +22,7 @@ const SOURCE_LABELS: Record<
   pbs_surveyed_max: { label: 'PBS Surveyed Max', style: 'bg-blue-50 text-[#2563EB] ring-blue-200' },
   official_notified_max: { label: 'Official Notified Max', style: 'bg-[#DCFCE7] text-[#14532D] ring-green-200' },
   retailer_advertised: { label: 'Retailer Advertised', style: 'bg-slate-100 text-[#0F172A] ring-slate-200' },
-  user_reported_quotation: { label: 'User-reported quotation', style: 'bg-amber-50 text-[#D97706] ring-amber-200' },
+  user_reported_quotation: { label: 'User-reported quotation', style: 'bg-amber-50 text-[#92400E] ring-amber-200' },
   user_confirmed_receipt: { label: 'User-confirmed receipt', style: 'bg-[#DCFCE7] text-[#14532D] ring-green-200' },
   synthetic_demo: { label: 'DEMO DATA (Synthetic)', style: 'bg-purple-50 text-purple-800 ring-purple-200' },
 };
@@ -63,29 +63,62 @@ export function FreshnessIndicator({
 }
 
 export function DemoModeBanner() {
-  const { demoMode, setDemoMode, t } = useAppState();
-  if (!demoMode) return null;
+  const { demoMode, setDemoMode, backend, language, t } = useAppState();
+  const isPublicBuildathon = Boolean(backend.version?.public_buildathon_demo);
+
+  if (!demoMode && !isPublicBuildathon) return null;
 
   return (
-    <div
-      role="status"
-      data-testid="demo-mode-banner"
-      className="border-b border-purple-200 bg-purple-50 px-4 py-2.5 text-xs text-purple-950"
-    >
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 font-medium">
-          <FlaskConical className="h-4 w-4 shrink-0 text-purple-700" aria-hidden="true" />
-          <span>{t.common.demoActiveBanner}</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => setDemoMode(false)}
-          className="inline-flex min-h-9 items-center rounded-md border border-purple-300 bg-white px-2.5 py-1 text-xs font-semibold text-purple-900 hover:bg-purple-100"
+    <>
+      {isPublicBuildathon && (
+        <div
+          role="status"
+          data-testid="buildathon-demo-notice"
+          className="border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-[#78350F]"
         >
-          {t.common.turnOffDemo}
-        </button>
-      </div>
-    </div>
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-medium">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-[#92400E]" aria-hidden="true" />
+              <span>
+                {language === 'ur'
+                  ? 'بلڈا تھون ڈیمو: صرف فرضی گھریلو معلومات استعمال کریں۔ سروس ری اسٹارٹ ہونے پر محفوظ ڈیٹا ری سیٹ ہو سکتا ہے۔'
+                  : 'Buildathon demo: use fictional household information only. Saved information may reset when the service restarts.'}
+              </span>
+            </div>
+            {!demoMode && (
+              <button
+                type="button"
+                onClick={() => setDemoMode(true)}
+                className="inline-flex min-h-9 items-center rounded-md border border-[#92400E] bg-white px-3 py-1 text-xs font-semibold text-[#78350F] hover:bg-amber-100"
+              >
+                {language === 'ur' ? 'نمونہ گھرانہ آزمائیں' : 'Try Sample Household'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {demoMode && (
+        <div
+          role="status"
+          data-testid="demo-mode-banner"
+          className="border-b border-purple-200 bg-purple-50 px-4 py-2.5 text-xs text-purple-950"
+        >
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-medium">
+              <FlaskConical className="h-4 w-4 shrink-0 text-purple-700" aria-hidden="true" />
+              <span>{t.common.demoActiveBanner}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDemoMode(false)}
+              className="inline-flex min-h-9 items-center rounded-md border border-purple-300 bg-white px-2.5 py-1 text-xs font-semibold text-purple-900 hover:bg-purple-100"
+            >
+              {t.common.turnOffDemo}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -153,25 +186,25 @@ export function BackendStatus({ compact = false }: { compact?: boolean }) {
         <p data-testid="health-status" className="mt-1 text-base font-semibold uppercase text-[#14532D]">
           {backend.health.status}
         </p>
-        <p className="text-xs text-[#64748B]">
+        <p className="text-xs text-[#334155]">
           {backend.version ? `v${backend.version.version} (${backend.version.environment})` : backend.health.service}
         </p>
       </div>
 
       <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-[#64748B]">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-[#475569]">
           <Database className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
           Database
         </div>
         <p data-testid="db-status" className="mt-1 text-base font-semibold capitalize text-[#0F172A]">
           {backend.health.database.status}
         </p>
-        <p className="text-xs text-[#64748B]">Dialect: {backend.health.database.dialect}</p>
+        <p className="text-xs text-[#475569]">Dialect: {backend.health.database.dialect}</p>
       </div>
 
       <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-[#64748B]">
-          <ShieldAlert className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
+        <div className="flex items-center gap-1.5 text-xs font-medium text-[#475569]">
+          <ShieldAlert className="h-4 w-4 text-[#B45309]" aria-hidden="true" />
           Official Price Feeds
         </div>
         {backend.dataStatus && backend.dataStatus.official_price_observations_count > 0 ? (
@@ -179,17 +212,17 @@ export function BackendStatus({ compact = false }: { compact?: boolean }) {
             <p className="mt-1 text-base font-semibold text-[#14532D]">
               PBS Active ({backend.dataStatus.official_price_observations_count.toLocaleString()} obs)
             </p>
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[#475569]">
               {backend.dataStatus.verified_pbs_cities_count} cities · {backend.dataStatus.mapped_commodities_count} commodities · Latest: {backend.dataStatus.latest_observation_date ?? '—'} ({backend.dataStatus.freshness_status})
             </p>
-            <p className="mt-0.5 text-[11px] text-[#64748B]">
+            <p className="mt-0.5 text-[11px] text-[#475569]">
               Notified limits: {backend.dataStatus.notified_rules_count > 0 ? `${backend.dataStatus.notified_rules_count} active` : 'Unavailable (no verified public feed)'}
             </p>
           </>
         ) : (
           <>
             <p className="mt-1 text-base font-semibold text-[#0F172A]">Pending Ingestion</p>
-            <p className="text-xs text-[#64748B]">Official PBS &amp; Lahore retailers not ingested yet</p>
+            <p className="text-xs text-[#475569]">Official PBS &amp; Lahore retailers not ingested yet</p>
           </>
         )}
       </div>

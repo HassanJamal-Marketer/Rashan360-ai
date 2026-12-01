@@ -1,0 +1,44 @@
+# Git & IDE metadata
+.git
+.gitignore
+.github
+.vscode
+.idea
+
+# Secrets & environment files
+.env
+.env.*
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+!**/.env.example
+
+# Local virtual environments & dependencies
+backend/.venv
+.venv
+venv
+frontend/node_modules
+node_modules
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Private databases, backups, receipts, logs, and test artifacts
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+backups/
+scratch/
+data/raw/
+data/processed/
+backend/data/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+*.log

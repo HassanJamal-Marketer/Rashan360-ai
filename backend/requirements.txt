@@ -7,7 +7,7 @@ alembic==1.15.1
 rapidfuzz==3.12.2
 tzdata==2025.1
 openpyxl==3.1.5
-pytest==8.3.5
+pytest==9.2.0
 httpx==0.28.1
 google-genai==2.34.0
 google-adk==2.15.1

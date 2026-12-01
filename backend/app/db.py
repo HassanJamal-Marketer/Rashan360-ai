@@ -34,6 +34,7 @@ def create_db_engine(database_url: str) -> Engine:
             cursor = dbapi_connection.cursor()
             try:
                 cursor.execute("PRAGMA foreign_keys=ON")
+                cursor.execute("PRAGMA busy_timeout=5000")
             finally:
                 cursor.close()
 
@@ -55,6 +56,16 @@ def check_database_connection(engine: Engine) -> tuple[bool, str]:
             return False, "unexpected_probe_result"
     except SQLAlchemyError:
         return False, "connection_error"
+
+
+def get_alembic_revision(engine: Engine) -> str | None:
+    """Return the current Alembic migration revision if alembic_version exists."""
+    try:
+        with engine.connect() as connection:
+            rev = connection.execute(text("SELECT version_num FROM alembic_version LIMIT 1")).scalar()
+            return str(rev) if rev else None
+    except SQLAlchemyError:
+        return None
 
 
 def session_generator(

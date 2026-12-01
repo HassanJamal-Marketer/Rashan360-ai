@@ -62,3 +62,6 @@ Thumbs.db
 Desktop.ini
 .vscode/
 .idea/
+scratch/
+frontend/playwright-report/
+frontend/test-results/

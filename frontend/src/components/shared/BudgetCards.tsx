@@ -221,21 +221,21 @@ const AGENT_STATUS_META: Record<
   no_active_plan: {
     title: 'No active adaptive grocery plan',
     badge: 'Not configured',
-    tone: 'bg-slate-100 text-[#64748B]',
+    tone: 'bg-slate-100 text-[#475569]',
     icon: Clock,
     body: 'Create a Rashan Rescue draft now; adaptive Gemini + Google ADK replanning activates in Phases 9–10.',
   },
   plan_awaiting_review: {
     title: 'Grocery plan awaiting your review',
     badge: 'Review required',
-    tone: 'bg-blue-50 text-[#2563EB]',
+    tone: 'bg-blue-50 text-[#1D4ED8]',
     icon: Bot,
     body: 'Proposed whole-package quantities are ready for your explicit approval before saving.',
   },
   price_change_detected: {
     title: 'Price change detected (Demo Simulation)',
     badge: 'Action needed',
-    tone: 'bg-amber-50 text-[#D97706]',
+    tone: 'bg-amber-50 text-[#92400E]',
     icon: AlertTriangle,
     body: 'Synthetic demo fixture shows a cooking oil price change affecting your remaining PKR 6,500 budget.',
   },
@@ -324,7 +324,7 @@ export function ModuleCard({
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#14532D]">
             <Icon className="h-5 w-5" aria-hidden="true" />
           </div>
-          <span className="rounded-full bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#64748B] ring-1 ring-[#E2E8F0]">
+          <span className="rounded-full bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#475569] ring-1 ring-[#E2E8F0]">
             {badge}
           </span>
         </div>

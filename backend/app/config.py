@@ -45,7 +45,17 @@ class Settings(BaseSettings):
     ai_request_timeout_seconds: int = Field(default=45)
     ai_max_concurrent_requests: int = Field(default=3)
     ai_rate_limit_per_minute: int = Field(default=15)
+    ai_ip_rate_limit_per_minute: int = Field(default=30)
+    ai_global_rate_limit_per_minute: int = Field(default=60)
+    ai_global_daily_limit: int = Field(default=500)
     ai_max_retries: int = Field(default=1)
+
+    # Production deployment, reverse-proxy, and single-origin SPA serving
+    serve_frontend_dist: bool = Field(default=False)
+    frontend_dist_dir: str = Field(default="../frontend/dist")
+    trust_proxy_headers: bool = Field(default=False)
+    hsts_enabled: bool = Field(default=False)
+    public_buildathon_demo: bool = Field(default=False)
 
     # Phase 9: Google ADK agent orchestration settings
     adk_enabled: bool = Field(default=True)

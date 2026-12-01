@@ -1,0 +1,187 @@
+name: Rashan360 AI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-test-and-audit:
+    name: Backend Pytest & pip-audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      APP_ENV: test
+      GEMINI_ENABLED: "false"
+      ADK_ENABLED: "false"
+      DATABASE_URL: sqlite:///./ci_test.db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pip-audit
+      - name: Initialize isolated CI database
+        run: python scripts/init_production_db.py
+      - name: Run Pytest regression suite (deterministic / mocked AI)
+        run: pytest -v
+      - name: Run Python dependency vulnerability scan
+        run: pip-audit --strict || pip-audit
+
+  frontend-build-and-test:
+    name: Frontend Typecheck, Lint, Build, Vitest & npm audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+      - name: ESLint
+        run: npm run lint
+      - name: Production Vite + PWA build
+        run: npm run build
+      - name: Run Vitest suite
+        run: npm test -- --run
+      - name: Audit production npm dependencies
+        run: npm audit --omit=dev
+
+  playwright-e2e:
+    name: Playwright Chromium E2E & Accessibility
+    runs-on: ubuntu-latest
+    needs: [backend-test-and-audit, frontend-build-and-test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install backend & initialize isolated DB
+        working-directory: backend
+        env:
+          DATABASE_URL: sqlite:///./ci_e2e.db
+        run: |
+          pip install -r requirements.txt
+          python scripts/init_production_db.py
+      - name: Install frontend & Playwright Chromium
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Start backend & frontend and run Playwright suite
+        run: |
+          (cd backend && APP_ENV=test GEMINI_ENABLED=false DATABASE_URL=sqlite:///./ci_e2e.db uvicorn app.main:app --host 127.0.0.1 --port 8001 &)
+          (cd frontend && VITE_BACKEND_URL=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 &)
+          sleep 6
+          cd frontend && npx playwright test --project=desktop-chromium
+
+  docker-runtime-512mb-test:
+    name: Docker Build & 512MB / 0.1 CPU Runtime + Persistence Test
+    runs-on: ubuntu-latest
+    needs: [backend-test-and-audit, frontend-build-and-test]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production Linux image
+        run: docker build -t rashan360-ai:ci-runtime .
+      - name: Run 512MB / 0.1 CPU container smoke & persistence test
+        run: |
+          set -euo pipefail
+          docker volume create rashan360_ci_vol
+          START_TS=$(date +%s)
+          docker run -d --name rashan360-ci \
+            --memory=512m --cpus=0.1 \
+            -p 18001:8001 \
+            -v rashan360_ci_vol:/data \
+            -e APP_ENV=production \
+            -e PUBLIC_BUILDATHON_DEMO=true \
+            -e GEMINI_ENABLED=false \
+            -e ADK_ENABLED=false \
+            -e DATABASE_URL=sqlite:////data/rashan360.db \
+            rashan360-ai:ci-runtime
+
+          # Wait up to 90s under 0.1 CPU for readiness
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:18001/api/v1/health/ready > /dev/null; then
+              READY_TS=$(date +%s)
+              echo "CONTAINER_STARTUP_SECONDS=$((READY_TS - START_TS))"
+              break
+            fi
+            sleep 2
+          done
+
+          curl -fsS http://127.0.0.1:18001/api/v1/health/live
+          curl -fsS http://127.0.0.1:18001/api/v1/health/ready
+          for route in / /rescue /haqcheck /kiryana /compare /prices /assistant /settings; do
+            curl -fsS "http://127.0.0.1:18001${route}" | grep -q '<div id="root">'
+          done
+          curl -fsS http://127.0.0.1:18001/manifest.webmanifest > /dev/null
+          curl -fsS http://127.0.0.1:18001/sw.js > /dev/null
+
+          # Verify unknown API returns JSON 404 (not index.html)
+          CODE=$(curl -s -o /tmp/api404.json -w "%{http_code}" http://127.0.0.1:18001/api/v1/does-not-exist)
+          test "$CODE" = "404"
+          grep -q '"error"' /tmp/api404.json
+
+          # Deterministic financial workflow + persistence across container restart
+          curl -fsS -c /tmp/cookies.txt http://127.0.0.1:18001/api/v1/household > /dev/null
+          CSRF=$(awk '$6=="rashan360_csrf"{print $7}' /tmp/cookies.txt)
+          curl -fsS -b /tmp/cookies.txt -H "Content-Type: application/json" -H "X-CSRF-Token: ${CSRF}" \
+            -d '{"allocated_budget_minor":2500000,"opening_spending_minor":1850000,"cycle_start_date":"2026-12-01","reset_date":"2026-12-31"}' \
+            http://127.0.0.1:18001/api/v1/budget > /dev/null
+          curl -fsS -b /tmp/cookies.txt -H "Content-Type: application/json" -H "X-CSRF-Token: ${CSRF}" \
+            -d '{"confirmed_total_minor":359000,"idempotency_key":"ci-docker-persist-1","items":[]}' \
+            http://127.0.0.1:18001/api/v1/purchases > /dev/null
+
+          echo "=== DOCKER STATS (512MB / 0.1 CPU) ==="
+          docker stats --no-stream rashan360-ci
+
+          # Recreate container on same volume & verify persistence
+          docker rm -f rashan360-ci
+          docker run -d --name rashan360-ci \
+            --memory=512m --cpus=0.1 \
+            -p 18001:8001 \
+            -v rashan360_ci_vol:/data \
+            -e APP_ENV=production \
+            -e GEMINI_ENABLED=false \
+            -e ADK_ENABLED=false \
+            -e DATABASE_URL=sqlite:////data/rashan360.db \
+            rashan360-ai:ci-runtime
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:18001/api/v1/health/ready > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS -b /tmp/cookies.txt http://127.0.0.1:18001/api/v1/budget | grep -q '"remaining_budget_minor":291000'
+          docker stats --no-stream rashan360-ci
+          docker rm -f rashan360-ci
+          docker volume rm rashan360_ci_vol

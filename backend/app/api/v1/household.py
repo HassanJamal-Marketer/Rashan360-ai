@@ -1038,7 +1038,37 @@ def confirm_purchase(
         idempotency_key=payload.idempotency_key,
     )
     db.add(purchase)
-    db.flush()
+    try:
+        db.flush()
+    except Exception as exc:
+        from sqlalchemy.exc import IntegrityError
+
+        if isinstance(exc, IntegrityError):
+            db.rollback()
+            existing_after_race = db.scalar(
+                select(Purchase).where(
+                    Purchase.household_id == household.id,
+                    Purchase.idempotency_key == payload.idempotency_key,
+                )
+            )
+            if existing_after_race is not None:
+                if existing_after_race.confirmed_total_minor != payload.confirmed_total_minor:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="Idempotency key already used with a different purchase amount.",
+                    )
+                return PurchaseOut(
+                    id=existing_after_race.id,
+                    budget_cycle_id=existing_after_race.budget_cycle_id,
+                    optional_receipt_id=existing_after_race.optional_receipt_id,
+                    purchase_date=existing_after_race.purchase_date,
+                    confirmed_total_minor=existing_after_race.confirmed_total_minor,
+                    confirmed_total_pkr=minor_to_pkr_str(existing_after_race.confirmed_total_minor),
+                    confirmation_status=existing_after_race.confirmation_status,
+                    idempotency_key=existing_after_race.idempotency_key,
+                    duplicate_prevented=True,
+                )
+        raise
 
     for it in payload.items:
         db.add(

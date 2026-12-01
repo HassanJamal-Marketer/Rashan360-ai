@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
 
 from app.config import Settings
-from app.db import check_database_connection
+from app.db import check_database_connection, get_alembic_revision
 from app.schemas.system import (
     AIStatusResponse,
     DatabaseHealth,
@@ -45,6 +45,53 @@ def get_health(request: Request) -> JSONResponse:
 
 
 @router.get(
+    "/health/live",
+    summary="Container liveness probe",
+)
+def get_liveness(request: Request) -> JSONResponse:
+    """Indicate the application process is alive and accepting requests."""
+    settings: Settings = request.app.state.settings
+    return JSONResponse(
+        status_code=status.HTTP_200_OK,
+        content={
+            "status": "alive",
+            "service": settings.app_name,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        },
+    )
+
+
+@router.get(
+    "/health/ready",
+    summary="Container readiness probe",
+)
+def get_readiness(request: Request) -> JSONResponse:
+    """Verify database connectivity and schema readiness without failing on AI outage."""
+    engine = request.app.state.db_engine
+    settings: Settings = request.app.state.settings
+    is_connected, db_detail = check_database_connection(engine)
+    revision = get_alembic_revision(engine) if is_connected else None
+    ai_service = GeminiClientService(settings)
+    ai_configured = bool(ai_service.get_status().get("configured"))
+
+    ready = is_connected
+    return JSONResponse(
+        status_code=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "status": "ready" if ready else "not_ready",
+            "database": {
+                "status": "connected" if is_connected else "disconnected",
+                "detail": db_detail,
+                "migration_revision": revision,
+            },
+            "deterministic_core": "available" if ready else "unavailable",
+            "ai_status": "configured" if ai_configured else "fallback_only",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        },
+    )
+
+
+@router.get(
     "/version",
     response_model=VersionResponse,
     summary="Application version and environment metadata",
@@ -56,6 +103,7 @@ def get_version(request: Request) -> VersionResponse:
         app_name=settings.app_name,
         version=settings.app_version,
         environment=settings.app_env,
+        public_buildathon_demo=settings.public_buildathon_demo,
     )
 
 

@@ -76,7 +76,7 @@ export function AvailabilityIndicator({ status }: { status: string }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-[#64748B]">
+    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-[#475569]">
       <HelpCircle className="h-3 w-3" aria-hidden="true" />
       Stock Unknown
     </span>
@@ -95,8 +95,8 @@ export function SourceFreshnessIndicator({
   const style = isFresh
     ? 'border-green-200 bg-[#DCFCE7] text-[#14532D]'
     : isStale
-      ? 'border-red-200 bg-red-50 text-[#DC2626]'
-      : 'border-amber-200 bg-amber-50 text-[#D97706]';
+      ? 'border-red-200 bg-red-50 text-[#B91C1C]'
+      : 'border-amber-200 bg-amber-50 text-[#92400E]';
 
   return (
     <span
@@ -113,9 +113,9 @@ export function QuotationStatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
     confirmed: 'border-green-200 bg-[#DCFCE7] text-[#14532D]',
     draft: 'border-slate-200 bg-slate-100 text-slate-700',
-    review_required: 'border-amber-200 bg-amber-50 text-[#D97706]',
-    expired: 'border-red-200 bg-red-50 text-[#DC2626]',
-    archived: 'border-slate-200 bg-slate-50 text-slate-500',
+    review_required: 'border-amber-200 bg-amber-50 text-[#92400E]',
+    expired: 'border-red-200 bg-red-50 text-[#B91C1C]',
+    archived: 'border-slate-200 bg-slate-50 text-slate-600',
   };
   const labels: Record<string, string> = {
     confirmed: 'Confirmed by you',

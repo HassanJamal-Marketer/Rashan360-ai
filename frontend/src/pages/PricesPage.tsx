@@ -351,7 +351,7 @@ export function PricesPage() {
                 <h2 className="text-sm font-semibold text-[#0F172A]">
                   Historical PBS Market Trends
                 </h2>
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-[#475569]">
                   Actual stored PBS Weekly SPI observations — missing dates are never interpolated.
                 </p>
               </div>
@@ -389,13 +389,13 @@ export function PricesPage() {
               <>
                 <div className="grid gap-3 sm:grid-cols-3 text-xs">
                   <div className="rounded-xl bg-[#F8FAFC] p-3">
-                    <p className="text-[#64748B]">Commodity & Unit</p>
+                    <p className="text-[#475569]">Commodity & Unit</p>
                     <p className="font-semibold text-[#0F172A]">
                       {trends.product_name} (per {trends.normalized_unit})
                     </p>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFC] p-3">
-                    <p className="text-[#64748B]">Observed Period Change</p>
+                    <p className="text-[#475569]">Observed Period Change</p>
                     <p className="font-semibold text-[#0F172A]">
                       {trends.period_change.available
                         ? `PKR ${trends.period_change.absolute_change_pkr} (${trends.period_change.percentage_change_display}%)`
@@ -403,7 +403,7 @@ export function PricesPage() {
                     </p>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFC] p-3">
-                    <p className="text-[#64748B]">Available Observation Dates</p>
+                    <p className="text-[#475569]">Available Observation Dates</p>
                     <p className="font-semibold text-[#0F172A]">
                       {trends.available_dates.join(', ')}
                     </p>
@@ -429,7 +429,7 @@ export function PricesPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                      <tr className="border-b border-[#E2E8F0] text-[#475569]">
                         <th className="py-2 pr-3">Observation Date</th>
                         <th className="py-2 pr-3">PBS Min</th>
                         <th className="py-2 pr-3">PBS Avg</th>
@@ -444,14 +444,14 @@ export function PricesPage() {
                           <td className="py-2 pr-3">{pt.pbs_minimum_pkr ? `PKR ${pt.pbs_minimum_pkr}` : '—'}</td>
                           <td className="py-2 pr-3 font-semibold">{pt.pbs_average_pkr ? `PKR ${pt.pbs_average_pkr}` : '—'}</td>
                           <td className="py-2 pr-3">{pt.pbs_maximum_pkr ? `PKR ${pt.pbs_maximum_pkr}` : '—'}</td>
-                          <td className="py-2 text-[#64748B]">{pt.source_reference || 'PBS SPI'}</td>
+                          <td className="py-2 text-[#475569]">{pt.source_reference || 'PBS SPI'}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
 
-                <p className="flex items-start gap-1.5 text-[11px] text-[#64748B]">
+                <p className="flex items-start gap-1.5 text-[11px] text-[#475569]">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{trends.methodology_note}</span>
                 </p>
@@ -473,7 +473,7 @@ export function PricesPage() {
                   <span>Largest Price Increases ({movers.baseline_date} → {movers.current_date})</span>
                 </div>
                 {movers.increases.length === 0 ? (
-                  <p className="text-xs text-[#64748B]">No comparable increases observed in this period.</p>
+                  <p className="text-xs text-[#475569]">No comparable increases observed in this period.</p>
                 ) : (
                   movers.increases.map((m) => (
                     <div key={m.product_id} className="flex items-center justify-between text-xs border-b border-slate-100 pb-1.5">
@@ -487,17 +487,17 @@ export function PricesPage() {
               </div>
 
               <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 space-y-2.5">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#16A34A]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#15803D]">
                   <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
                   <span>Largest Price Decreases ({movers.baseline_date} → {movers.current_date})</span>
                 </div>
                 {movers.decreases.length === 0 ? (
-                  <p className="text-xs text-[#64748B]">No comparable decreases observed in this period.</p>
+                  <p className="text-xs text-[#475569]">No comparable decreases observed in this period.</p>
                 ) : (
                   movers.decreases.map((m) => (
                     <div key={m.product_id} className="flex items-center justify-between text-xs border-b border-slate-100 pb-1.5">
                       <span className="font-medium text-[#0F172A]">{m.product_name}</span>
-                      <span className="font-semibold text-[#16A34A]">
+                      <span className="font-semibold text-[#15803D]">
                         PKR {m.previous_price_pkr} → {m.current_price_pkr} ({m.percentage_change_display}%)
                       </span>
                     </div>
@@ -517,7 +517,7 @@ export function PricesPage() {
               <h2 className="text-sm font-semibold text-[#0F172A]">
                 Cross-City PBS Price Comparison
               </h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[#475569]">
                 Compares identical commodity, unit, observation date, and price kind across verified PBS cities.
               </p>
             </div>
@@ -554,7 +554,7 @@ export function PricesPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                    <tr className="border-b border-[#E2E8F0] text-[#475569]">
                       <th className="py-2 pr-3">City</th>
                       <th className="py-2 pr-3">Observed Price</th>
                       <th className="py-2 pr-3">Diff vs {cityComp.reference_city_name}</th>
@@ -575,14 +575,14 @@ export function PricesPage() {
                             ? `PKR ${c.difference_from_reference_pkr} (${c.difference_from_reference_pct}%)`
                             : '—'}
                         </td>
-                        <td className="py-2 text-[#64748B]">{c.observation_date}</td>
+                        <td className="py-2 text-[#475569]">{c.observation_date}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
-              <p className="text-[11px] text-[#64748B]">{cityComp.note}</p>
+              <p className="text-[11px] text-[#475569]">{cityComp.note}</p>
             </>
           ) : (
             <EmptyState
@@ -602,7 +602,7 @@ export function PricesPage() {
                 <h2 className="text-sm font-semibold text-[#0F172A]">
                   Personal Fixed-Quantity Grocery Basket
                 </h2>
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-[#475569]">
                   Measures personal grocery basket inflation for your fixed items — NOT official Pakistan CPI.
                 </p>
               </div>
@@ -687,7 +687,7 @@ export function PricesPage() {
                     }
                     className="w-24 min-h-10 rounded-lg border border-[#E2E8F0] px-2.5 text-xs"
                   />
-                  <span className="text-xs text-[#64748B]">{row.normalized_unit}</span>
+                  <span className="text-xs text-[#475569]">{row.normalized_unit}</span>
                 </div>
               ))}
             </div>
@@ -760,21 +760,21 @@ export function PricesPage() {
               {basketIndex.full_basket.available && (
                 <div className="grid gap-3 sm:grid-cols-4 text-xs">
                   <div className="rounded-xl bg-[#F8FAFC] p-3">
-                    <p className="text-[#64748B]">Baseline Basket Cost</p>
+                    <p className="text-[#475569]">Baseline Basket Cost</p>
                     <p className="font-semibold text-[#0F172A]">PKR {basketIndex.full_basket.baseline_basket_pkr}</p>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFC] p-3">
-                    <p className="text-[#64748B]">Current Basket Cost</p>
+                    <p className="text-[#475569]">Current Basket Cost</p>
                     <p className="font-semibold text-[#0F172A]">PKR {basketIndex.full_basket.current_basket_pkr}</p>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFC] p-3">
-                    <p className="text-[#64748B]">Personal Basket Inflation</p>
+                    <p className="text-[#475569]">Personal Basket Inflation</p>
                     <p className="font-semibold text-[#14532D]">
                       {basketIndex.full_basket.personal_inflation_display}% (PKR {basketIndex.full_basket.additional_funds_required_pkr})
                     </p>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFC] p-3">
-                    <p className="text-[#64748B]">Purchasing Power vs Baseline</p>
+                    <p className="text-[#475569]">Purchasing Power vs Baseline</p>
                     <p className="font-semibold text-[#0F172A]">
                       {basketIndex.full_basket.purchasing_power?.purchasing_power_display}% (Loss: {basketIndex.full_basket.purchasing_power?.purchasing_power_loss_display}%)
                     </p>
@@ -796,7 +796,7 @@ export function PricesPage() {
                 </div>
               )}
 
-              <p className="text-[11px] text-[#64748B]">{basketIndex.methodology_disclaimer}</p>
+              <p className="text-[11px] text-[#475569]">{basketIndex.methodology_disclaimer}</p>
             </section>
           ) : null}
         </div>
@@ -819,25 +819,25 @@ export function PricesPage() {
 
                 <div className="grid gap-3 sm:grid-cols-4 text-xs">
                   <div className="rounded-xl bg-[#F8FAFC] p-3">
-                    <p className="text-[#64748B]">Confirmed Purchases</p>
+                    <p className="text-[#475569]">Confirmed Purchases</p>
                     <p className="font-semibold text-[#0F172A]">
                       PKR {spending.spending.recorded_confirmed_purchases_pkr} ({spending.spending.confirmed_purchase_count})
                     </p>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFC] p-3">
-                    <p className="text-[#64748B]">Unallocated Opening Spending</p>
+                    <p className="text-[#475569]">Unallocated Opening Spending</p>
                     <p className="font-semibold text-[#0F172A]">
                       PKR {spending.spending.unallocated_historical_spending_pkr}
                     </p>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFC] p-3">
-                    <p className="text-[#64748B]">Total Accounted Spending</p>
+                    <p className="text-[#475569]">Total Accounted Spending</p>
                     <p className="font-semibold text-[#14532D]">
                       PKR {spending.spending.total_accounted_spending_pkr}
                     </p>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFC] p-3">
-                    <p className="text-[#64748B]">Budget Utilization</p>
+                    <p className="text-[#475569]">Budget Utilization</p>
                     <p className="font-semibold text-[#0F172A]">
                       {spending.budget_utilization?.utilization_pct
                         ? `${spending.budget_utilization.utilization_pct}%`
@@ -849,19 +849,19 @@ export function PricesPage() {
                 {spending.budget_utilization && (
                   <div className="grid gap-3 sm:grid-cols-3 text-xs">
                     <div className="rounded-xl border border-slate-100 p-3">
-                      <p className="text-[#64748B]">Actual Remaining Budget</p>
+                      <p className="text-[#475569]">Actual Remaining Budget</p>
                       <p className="font-semibold text-[#0F172A]">
                         PKR {spending.budget_utilization.actual_remaining_budget_pkr}
                       </p>
                     </div>
                     <div className="rounded-xl border border-slate-100 p-3">
-                      <p className="text-[#64748B]">Protected Reserve</p>
+                      <p className="text-[#475569]">Protected Reserve</p>
                       <p className="font-semibold text-[#0F172A]">
                         PKR {spending.budget_utilization.protected_reserve_pkr}
                       </p>
                     </div>
                     <div className="rounded-xl border border-slate-100 p-3">
-                      <p className="text-[#64748B]">Projected Remaining Shopping</p>
+                      <p className="text-[#475569]">Projected Remaining Shopping</p>
                       <p className="font-semibold text-[#0F172A]">
                         {spending.future_projection?.estimated_remaining_shopping_cost_pkr
                           ? `PKR ${spending.future_projection.estimated_remaining_shopping_cost_pkr}`
@@ -885,7 +885,7 @@ export function PricesPage() {
                   </div>
                 )}
 
-                <p className="text-[11px] text-[#64748B]">
+                <p className="text-[11px] text-[#475569]">
                   {spending.spending.opening_spending_disclosure ||
                     'Only confirmed purchases are counted. Unconfirmed receipts and unpurchased plans are never counted as spent.'}
                 </p>
@@ -899,7 +899,7 @@ export function PricesPage() {
                   Arithmetic Discrepancies: <strong>PKR {spending.receipt_intelligence.arithmetic_discrepancy_pkr}</strong> ·
                   Shelf-Price Discrepancies: <strong>PKR {spending.receipt_intelligence.shelf_price_discrepancy_pkr}</strong>
                 </p>
-                <p className="text-[11px] text-[#64748B]">{spending.receipt_intelligence.note}</p>
+                <p className="text-[11px] text-[#475569]">{spending.receipt_intelligence.note}</p>
               </section>
 
               {insights && insights.insights.length > 0 && (
