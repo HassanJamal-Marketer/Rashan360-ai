@@ -31,9 +31,22 @@ class Settings(BaseSettings):
     )
     log_level: str = Field(default="INFO")
 
-    # Optional in Phase 1; used in Phase 9+ for Gemini / Google ADK
+    # Gemini / Google ADK (stored strictly in backend/.env; never exposed to frontend)
+    gemini_enabled: bool = Field(default=True)
     gemini_api_key: SecretStr | None = Field(default=None)
-    gemini_model: str = Field(default="")
+    gemini_model: str = Field(default="gemini-3.5-flash-lite")
+    gemini_fallback_model: str = Field(default="gemini-3.1-flash-lite")
+
+    # AI cost, upload, and resource control limits
+    ai_max_file_size_bytes: int = Field(default=10 * 1024 * 1024)
+    ai_max_images_per_request: int = Field(default=1)
+    ai_max_extracted_items: int = Field(default=100)
+    ai_max_output_tokens: int = Field(default=4096)
+    ai_request_timeout_seconds: int = Field(default=45)
+    ai_max_concurrent_requests: int = Field(default=3)
+    ai_rate_limit_per_minute: int = Field(default=15)
+    ai_max_retries: int = Field(default=1)
+
     demo_mode: bool = Field(default=False)
 
     @property

@@ -19,3 +19,12 @@
 16. **Phase 5 Pending Scope**: Full single-store vs. multi-store basket optimization is deferred to Phase 6; Gemini image/WhatsApp screenshot OCR is deferred to Phase 8/9; adaptive replanning is deferred to Phase 10; crowdsourced public sharing is disabled in Phase 5 (consent toggle records preference only).
 17. **Automated Chrome Browser Walkthrough**: Chrome remote debugging (`DevToolsActivePort` ENOENT) remains unavailable on this workstation, so live browser screenshots (Scenarios A–M) could not be captured; all backend and frontend workflows were verified via 45 automated tests (`30` Pytest + `15` Vitest).
 18. **Phase 6 Live Multi-Supermarket Coverage**: MartCompare's deterministic optimization engine, mixed-package DP, store-subset enumeration, balanced strategy, and shopping list generator are fully verified against isolated fixtures and live Avenzo + Kiryana data. Live multi-supermarket comparison is currently bounded by Phase 5 external retailer access (1 live Lahore retailer: Avenzo, plus user-confirmed private Kiryana quotations and authorized manual CSV/JSON catalogues for METRO/Al-Fatah/Carrefour).
+
+
+---
+
+## Phase 8 Known Limitations (`2026-12-01`)
+1. **PDF Receipt Extraction Deferred**: Only JPEG, PNG, and WEBP uploads are accepted (`HTTP 415 PDF_DEFERRED` for PDFs) until secure PDF rasterization is scoped.
+2. **Authentic Notified-Price Coverage**: Punjab DOI automated acquisition remains `BLOCKED` (access controls respected). Layer 3 returns `NO_APPLICABLE_VERIFIED_RULE` until verified notifications are imported via the authorized manual CSV importer.
+3. **Browser Visual Testing**: Neither Playwright nor Chrome remote debugging is enabled on this workstation without modifying personal browser settings; interactive browser checks are honestly reported as `NOT TESTED`.
+4. **Gemini Quota & Latency**: `gemini-3.5-flash-lite` (~5.5s per multimodal extraction) and `gemini-3.1-flash-lite` fallback operate within the user's free-tier quota; full manual entry fallback is preserved whenever quota is exhausted.

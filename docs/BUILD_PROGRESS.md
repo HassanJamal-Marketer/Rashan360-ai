@@ -9,7 +9,7 @@
 | **Phase 4** | Official PBS and notified price integration | Partial (PBS integration **PASS**: 3 authentic Weekly SPI Excel Annexures, 2,880 observations, 17 official PBS cities, 12/12 manual audit matches, PricePulse & Dashboard live integration, 35/35 automated tests; Notified-price integration **BLOCKED** due to no verified public download feed on `doi.punjab.gov.pk/prices`; Chrome browser screenshots blocked by local Chrome remote debugging setting) |
 | **Phase 5** | Kiryana Connect and supermarket integration | Partial (Kiryana Connect **PASS**: deterministic text parser, ambiguity blocking, private session-scoped CRUD/confirm/archive/delete, exact unit-price math, consent preference; Retailer integration **PASS for Lahore pilot**: Avenzo Class C connector imported 42 authentic observations, 10/10 live URL verification matches, METRO Lahore 4 physical branches verified, Al-Fatah/Carrefour honestly documented as manual-import-only; 41/41 automated tests; live Chrome browser check blocked by local Chrome remote debugging setting) |
 | **Phase 6** | MartCompare basket comparison engine | Partial (Optimization engine, whole/mixed-package DP, single/multi-store/balanced strategies, 6 ADK-ready tool contracts, immutable comparison snapshots, shopping lists, MartCompare frontend builder & 45/45 automated tests **PASS**; live multi-supermarket comparison limited to 1 connected Lahore retailer [Avenzo] + user Kiryana quotations; Chrome browser screenshots blocked by local Chrome remote debugging setting) |
-| **Phase 7** | Rashan Rescue budget optimization | Pending |
+| **Phase 7** | Rashan Rescue budget optimization | Partial (Salary-cycle budget math, reserve protection, priority/expiry-aware pantry allocation, MartCompare-backed budget optimizer, shortfall & scenarios, immutable plan approval, idempotent purchase accounting, 10 ADK tool contracts, `/rescue` & Home live integration, and 49/49 automated tests **PASS**; live multi-retailer breadth bounded by Phase 5 access policies; Chrome browser screenshots blocked by local Chrome remote debugging setting) |
 | **Phase 8** | HaqCheck 2.0 three-layer receipt audit | Pending |
 | **Phase 9** | Gemini and Google ADK orchestration | Pending |
 | **Phase 10** | Adaptive household replanning | Pending |
@@ -32,3 +32,12 @@
 - **Safe SQLite Backup**: Created via `sqlite3.Connection.backup()` at `backups/rashan360_pre_phase7_20261201.db` (`4,218,880` bytes, `PRAGMA integrity_check = ok`, git-ignored).
 - **Automated Verification**: `45/45` tests passing (`30` Backend Pytest + `15` Frontend Vitest), `0` TS errors, `0` ESLint errors/warnings, `0` Vite build warnings.
 - **Phase 7 Prerequisites Ready**: Salary-cycle budget models (`BudgetCycle`, `BudgetAdjustment`, `Purchase`), pantry (`PantryItem`), requirements (`GroceryRequirement`), and MartCompare optimization engine (`compare_baskets`, `calculate_package_requirements`) are all verified and ready for Phase 7 (Rashan Rescue).
+
+
+---
+
+## Phase 8: HaqCheck 2.0 & Gemini Multimodal Intelligence (`2026-12-01`)
+- **Status**: Core Implementation **PASS**; Overall Readiness **PARTIAL** (genuine Gemini multimodal verified; Punjab DOI notified-price acquisition remains `BLOCKED`; interactive browser visual verification remains `NOT TESTED` because neither Playwright nor Chrome remote debugging is enabled on this workstation).
+- **Migration**: `b801_phase8_haqcheck` (safe pre-Phase 8 SQLite backup at `backups/rashan360_pre_phase8_20261201.db`).
+- **Automated Tests**: `59/59` passing (`44` backend Pytest + `15` frontend Vitest), `0` TS errors, `0` ESLint errors/warnings, `0` Vite build warnings.
+- **Genuine Gemini Verification**: `gemini-3.5-flash-lite` via `google-genai==3.6.1` Interactions API verified on both synthetic printed receipt (`5,535 ms`, `2,610` tokens) and synthetic handwritten Roman Urdu bill (`5,535 ms`, `2,530` tokens).

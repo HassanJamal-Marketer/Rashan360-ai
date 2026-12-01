@@ -23,6 +23,7 @@ import { DEMO_KIRYANA_QUOTATION } from '../data/demoFixtures';
 import { QuotationStatusBadge } from '../features/compare/RetailCards';
 import {
   api,
+  haqcheckApi,
   type BackendQuotationItemIn,
   type BackendQuotationOut,
 } from '../services/api';
@@ -93,8 +94,10 @@ export function KiryanaPage() {
   const [pastedText, setPastedText] = useState('');
   const [rows, setRows] = useState<EditableRow[]>([emptyRow(1)]);
 
+  const [stagedFile, setStagedFile] = useState<File | null>(null);
   const [stagedFileName, setStagedFileName] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [aiImageConsent, setAiImageConsent] = useState(false);
 
   const [savedQuotations, setSavedQuotations] = useState<BackendQuotationOut[]>([]);
   const [busy, setBusy] = useState(false);
@@ -142,7 +145,72 @@ export function KiryanaPage() {
     setError(null);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(URL.createObjectURL(file));
+    setStagedFile(file);
     setStagedFileName(file.name);
+  };
+
+  const handleExtractQuotationImage = async () => {
+    if (!stagedFile) {
+      setError('Select a quotation image first.');
+      return;
+    }
+    if (!aiImageConsent) {
+      setError('Please confirm consent before sending the quotation image to Gemini AI.');
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      const res = await haqcheckApi.extractQuotationImage(stagedFile, true);
+      if (res.extracted.shop_name && !shopName) {
+        setShopName(res.extracted.shop_name);
+      }
+      if (res.extracted.quotation_date && /^\d{4}-\d{2}-\d{2}$/.test(res.extracted.quotation_date)) {
+        setQuotationDate(res.extracted.quotation_date);
+      }
+      if (res.extracted.validity_end && /^\d{4}-\d{2}-\d{2}$/.test(res.extracted.validity_end)) {
+        setExpiryDate(res.extracted.validity_end);
+      }
+      const mapped: EditableRow[] = (res.extracted.items || []).map((it, idx) => {
+        const pm = res.product_matches.find((m) => m.line_number === it.line_number);
+        return {
+          id: `img-${Date.now()}-${idx}`,
+          productName: it.product_name_candidate || it.original_product_text,
+          brand: it.brand_candidate || '',
+          quantity: it.package_quantity || '1',
+          unit: it.package_unit || 'kg',
+          quotedPricePkr: it.quoted_price || '',
+          priceBasis: it.price_basis || 'UNKNOWN',
+          canonicalProductId: pm?.canonical_product_id || null,
+          matchClassification: pm?.match_classification || 'UNMATCHED',
+          needsClarification: it.price_basis === 'UNKNOWN' || it.unreadable_fields.length > 0,
+          clarificationReason:
+            it.unreadable_fields.length > 0
+              ? `Unreadable fields: ${it.unreadable_fields.join(', ')}`
+              : it.price_basis === 'UNKNOWN'
+                ? 'Confirm price basis (total vs. per unit).'
+                : null,
+          notes: it.offer_conditions || '',
+        };
+      });
+      if (mapped.length > 0) {
+        setRows(mapped);
+        setNotice(
+          `Extracted ${mapped.length} item(s) via ${res.model_used} (USER_REPORTED_QUOTATION). Review and confirm before saving.`
+        );
+      } else {
+        setNotice('No items were detected in the image. You can enter them manually below.');
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Quotation image extraction failed. Please enter items manually below.'
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleParseText = async () => {
@@ -429,29 +497,49 @@ export function KiryanaPage() {
         </section>
       )}
 
-      {/* Safe local image preview for price-board / handwritten photo */}
+      {/* Gemini Multimodal Quotation Image Extraction (Phase 8) */}
       {(entryMode === 'shop_price_board' || entryMode === 'handwritten_quotation') && (
         <section className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4">
           <FileUpload
             id="kiryana-upload"
-            label={`Stage ${entryMode.replace(/_/g, ' ')}`}
-            description="Safe local memory preview only — raw screenshots are never stored in localStorage or sent to external AI services in Phase 5. Gemini extraction arrives in Phase 8/9."
+            label={`Upload ${entryMode.replace(/_/g, ' ')}`}
+            description="JPEG, PNG, or WEBP (max 10 MB). Remove phone numbers or personal details before extracting. Always saved as private USER_REPORTED_QUOTATION after your review."
             onFileSelected={handleFile}
           />
           {stagedFileName && previewUrl && (
-            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-amber-200 bg-amber-50/50 p-3">
-              <img
-                src={previewUrl}
-                alt="Local quotation preview"
-                className="h-24 w-24 rounded-lg object-cover"
-              />
-              <div className="space-y-1 text-xs">
-                <p className="font-semibold text-[#0F172A]">{stagedFileName}</p>
-                <p className="text-[#92400E]">
-                  Automated image OCR is pending Phase 8/9 Gemini integration. Use this
-                  preview to enter or verify items in the table below.
-                </p>
+            <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
+              <div className="flex flex-wrap items-center gap-4">
+                <img
+                  src={previewUrl}
+                  alt="Local quotation preview"
+                  className="h-24 w-24 rounded-lg object-cover"
+                />
+                <div className="space-y-1 text-xs">
+                  <p className="font-semibold text-[#0F172A]">{stagedFileName}</p>
+                  <p className="text-[#92400E]">
+                    Raw image is stripped of EXIF metadata and never persisted. Extracted items always require your confirmation and are never published automatically.
+                  </p>
+                </div>
               </div>
+              <label className="flex items-center gap-2 text-xs font-medium text-[#0F172A]">
+                <input
+                  type="checkbox"
+                  checked={aiImageConsent}
+                  onChange={(e) => setAiImageConsent(e.target.checked)}
+                />
+                <span>
+                  I consent to sending this quotation image to Google Gemini for one-time structured extraction.
+                </span>
+              </label>
+              <button
+                type="button"
+                disabled={busy || !aiImageConsent}
+                onClick={() => void handleExtractQuotationImage()}
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+              >
+                <FileText className="h-4 w-4" aria-hidden="true" />
+                {busy ? 'Extracting with Gemini...' : 'Extract Quotation with Gemini'}
+              </button>
             </div>
           )}
         </section>

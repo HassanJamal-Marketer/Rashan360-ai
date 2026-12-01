@@ -948,6 +948,52 @@ def confirm_purchase(
         )
     )
     if existing:
+        existing_items = db.scalars(
+            select(PurchaseItem).where(PurchaseItem.purchase_id == existing.id)
+        ).all()
+        existing_sig = sorted(
+            (
+                it.canonical_product_id or "",
+                Decimal(str(it.quantity)).normalize(),
+                it.unit.strip().lower(),
+                int(it.actual_cost_minor),
+            )
+            for it in existing_items
+        )
+        incoming_sig = sorted(
+            (
+                it.canonical_product_id or "",
+                Decimal(str(it.quantity)).normalize(),
+                it.unit.strip().lower(),
+                int(it.actual_cost_minor),
+            )
+            for it in payload.items
+        )
+        date_conflict = (
+            payload.purchase_date is not None
+            and existing.purchase_date != payload.purchase_date
+        )
+        receipt_conflict = existing.optional_receipt_id != payload.optional_receipt_id
+        amount_conflict = existing.confirmed_total_minor != payload.confirmed_total_minor
+        items_conflict = existing_sig != incoming_sig
+
+        if amount_conflict or date_conflict or receipt_conflict or items_conflict:
+            conflict_fields: list[str] = []
+            if amount_conflict:
+                conflict_fields.append("confirmed_total_minor")
+            if date_conflict:
+                conflict_fields.append("purchase_date")
+            if receipt_conflict:
+                conflict_fields.append("optional_receipt_id")
+            if items_conflict:
+                conflict_fields.append("items")
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    f"Idempotency key '{payload.idempotency_key}' was already used with "
+                    f"conflicting material purchase data ({', '.join(conflict_fields)})."
+                ),
+            )
         return PurchaseOut(
             id=existing.id,
             budget_cycle_id=existing.budget_cycle_id,

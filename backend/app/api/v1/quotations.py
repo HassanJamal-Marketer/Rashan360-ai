@@ -4,20 +4,24 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.config import Settings
 from app.models.base import utcnow
 from app.models.catalog import CanonicalProduct, City, PrivateShopLabel
 from app.models.household import ConsentRecord, Household
 from app.models.operations import Quotation, QuotationItem
 from app.models.pricing import DataSource, PriceObservation
 from app.security.session import get_current_household, get_db
+from app.services.ai.ai_error_handler import GeminiServiceError
+from app.services.ai.upload_validator import ImageUploadError
 from app.services.events import record_household_event
+from app.services.haqcheck.receipt_service import extract_kiryana_quotation_image
 from app.services.product_matcher import ProductMatcher
 from app.services.product_normalizer import ProductNormalizer
 from app.services.quotation_parser import (
@@ -792,3 +796,58 @@ def get_quotation_prices(
         )
         for obs, cp in rows
     ]
+
+
+@router.post("/quotations/extract-image")
+async def extract_quotation_image_endpoint(
+    request: Request,
+    file: UploadFile = File(...),
+    consent_granted: bool = Form(False),
+    household: Household = Depends(get_current_household),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Extract a Kiryana shop quotation / price board / user-authorized screenshot via Gemini.
+
+    Always preserves source_classification='USER_REPORTED_QUOTATION', requires user review
+    and confirmation before saving, never auto-publishes, and never creates purchases.
+    """
+    settings: Settings = request.app.state.settings
+    raw_bytes = await file.read(settings.ai_max_file_size_bytes + 1)
+    provider = getattr(request.app.state, "gemini_extraction_provider", None)
+    try:
+        envelope = extract_kiryana_quotation_image(
+            settings,
+            raw_bytes=raw_bytes,
+            declared_content_type=file.content_type,
+            consent_granted=consent_granted,
+            session_key=household.id,
+            db=db,
+            provider=provider,
+        )
+    except ImageUploadError as exc:
+        raise HTTPException(status_code=exc.http_status, detail=exc.message) from exc
+    except GeminiServiceError as exc:
+        raise HTTPException(status_code=exc.http_status, detail=exc.message) from exc
+
+    db.add(
+        ConsentRecord(
+            household_id=household.id,
+            consent_type="receipt_processing",
+            consent_version="phase8-gemini-quotation-v1",
+            granted=True,
+        )
+    )
+    db.commit()
+
+    return {
+        "source_classification": "USER_REPORTED_QUOTATION",
+        "review_required": True,
+        "extracted": envelope.extracted,
+        "product_matches": envelope.product_matches,
+        "warnings": envelope.warnings,
+        "model_used": envelope.model_used,
+        "prompt_version": envelope.prompt_version,
+        "duration_ms": envelope.duration_ms,
+        "usage": envelope.usage,
+        "image_metadata": envelope.image_metadata,
+    }

@@ -17,7 +17,14 @@ import {
 } from '../components/ui/FormControls';
 import { useAppState } from '../context/AppStateContext';
 import { DEMO_PANTRY, DEMO_REQUIREMENTS } from '../data/demoFixtures';
+import { RescueOptimizationPanel } from '../features/rescue/RescueOptimizationPanel';
 import { ShoppingPlanSummary } from '../features/rescue/RescueResultComponents';
+import {
+  api,
+  householdApi,
+  type BackendRescuePlanResponse,
+  type BackendShoppingListOut,
+} from '../services/api';
 import {
   PROVISIONAL_CITIES,
   type GroceryRequirement,
@@ -69,6 +76,12 @@ export function RescuePage() {
   const [durationDays, setDurationDays] = useState<number>(
     rescueDraft?.shoppingDurationDays ?? 14
   );
+  const [reservePkr, setReservePkr] = useState<number>(0);
+  const [livePlan, setLivePlan] = useState<BackendRescuePlanResponse | null>(null);
+  const [liveShoppingList, setLiveShoppingList] = useState<BackendShoppingListOut | null>(null);
+  const [planBusy, setPlanBusy] = useState(false);
+  const [planError, setPlanError] = useState<string | null>(null);
+  const [planNotice, setPlanNotice] = useState<string | null>(null);
 
   const [pantry, setPantry] = useState<PantryItem[]>(
     () => rescueDraft?.pantry ?? []
@@ -272,11 +285,10 @@ export function RescuePage() {
             type="button"
             onClick={() => setStep(s.id)}
             aria-current={step === s.id ? 'step' : undefined}
-            className={`min-h-11 shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
-              step === s.id
-                ? 'bg-[#14532D] text-white'
-                : 'border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#0F172A]'
-            }`}
+            className={`min-h-11 shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${step === s.id
+              ? 'bg-[#14532D] text-white'
+              : 'border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#0F172A]'
+              }`}
           >
             {s.label}
           </button>
@@ -370,9 +382,8 @@ export function RescuePage() {
               </p>
               <p
                 data-testid="rescue-remaining-budget"
-                className={`mt-1 text-xl font-bold tabular-nums ${
-                  budgetCalc.isOverspent ? 'text-[#DC2626]' : 'text-[#14532D]'
-                }`}
+                className={`mt-1 text-xl font-bold tabular-nums ${budgetCalc.isOverspent ? 'text-[#DC2626]' : 'text-[#14532D]'
+                  }`}
               >
                 {formatPKR(budgetCalc.remainingPkr)}
               </p>
@@ -716,14 +727,124 @@ export function RescuePage() {
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2 pt-2">
+          <div className="flex flex-wrap items-end gap-3 pt-2">
+            <label className="space-y-1 text-xs font-medium text-[#475569]">
+              <span>Protected Emergency Reserve (PKR)</span>
+              <input
+                type="number"
+                min="0"
+                step="50"
+                value={reservePkr}
+                onChange={(e) => setReservePkr(Math.max(0, Number(e.target.value) || 0))}
+                className="min-h-11 w-40 rounded-lg border border-[#E2E8F0] bg-white px-3 text-sm text-[#0F172A]"
+              />
+            </label>
             <button
               type="button"
-              onClick={() => setShowGenerateNotice(true)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white hover:bg-[#166534]"
+              disabled={planBusy}
+              onClick={async () => {
+                if (demoMode) {
+                  setShowGenerateNotice(true);
+                  return;
+                }
+                const mappedReqs = activeRequirements
+                  .filter((r) => r.productName.trim() && r.requiredQuantity > 0)
+                  .map((r, idx) => {
+                    const low = r.productName.toLowerCase();
+                    const pid = low.includes('flour') || low.includes('aata') || low.includes('atta')
+                      ? 'wheat_flour'
+                      : low.includes('sugar') || low.includes('cheeni')
+                        ? 'white_sugar'
+                        : low.includes('ghee')
+                          ? 'vegetable_ghee'
+                          : low.includes('oil')
+                            ? 'cooking_oil'
+                            : low.includes('rice') || low.includes('chawal')
+                              ? 'basmati_rice'
+                              : low.includes('egg') || low.includes('anday')
+                                ? 'eggs'
+                                : low.includes('tea') || low.includes('patti')
+                                  ? 'tea'
+                                  : low.includes('daal') || low.includes('lentil')
+                                    ? 'lentils'
+                                    : 'wheat_flour';
+                    return {
+                      product_id: pid,
+                      target_quantity: r.requiredQuantity,
+                      unit: r.unit === 'pcs' ? 'unit' : r.unit,
+                      priority: (r.priority === 'essential' ? 'ESSENTIAL' : 'OPTIONAL') as 'ESSENTIAL' | 'OPTIONAL',
+                      priority_order: idx,
+                      preferred_brand: r.preferredBrand || null,
+                      allow_substitution: r.allowSubstitution,
+                    };
+                  });
+                if (mappedReqs.length === 0) {
+                  setPlanError('Add at least one grocery requirement in Step 3 before optimizing.');
+                  return;
+                }
+                const mappedPantry = activePantry
+                  .filter((p) => p.product.trim() && p.quantity > 0)
+                  .map((p) => {
+                    const low = p.product.toLowerCase();
+                    const pid = low.includes('flour') || low.includes('aata') || low.includes('atta')
+                      ? 'wheat_flour'
+                      : low.includes('sugar') || low.includes('cheeni')
+                        ? 'white_sugar'
+                        : low.includes('ghee')
+                          ? 'vegetable_ghee'
+                          : low.includes('oil')
+                            ? 'cooking_oil'
+                            : low.includes('rice') || low.includes('chawal')
+                              ? 'basmati_rice'
+                              : low.includes('egg') || low.includes('anday')
+                                ? 'eggs'
+                                : low.includes('tea') || low.includes('patti')
+                                  ? 'tea'
+                                  : low.includes('daal') || low.includes('lentil')
+                                    ? 'lentils'
+                                    : 'wheat_flour';
+                    return {
+                      product_id: pid,
+                      available_quantity: p.quantity,
+                      unit: p.unit === 'pcs' ? 'unit' : p.unit,
+                    };
+                  });
+                setPlanError(null);
+                setPlanNotice(null);
+                setLiveShoppingList(null);
+                setPlanBusy(true);
+                try {
+                  const res = await api.optimizeRescuePlan({
+                    city_id: activeCityId,
+                    household_size: activeHouseholdSize,
+                    budget: {
+                      allocated_budget_minor: Math.round(activeTotalBudget * 100),
+                      opening_spending_minor: Math.round(activeAlreadySpent * 100),
+                      reset_date: activeResetDate || null,
+                      custom_planning_days: durationDays,
+                      reserve: {
+                        mode: reservePkr > 0 ? 'fixed_pkr' : 'none',
+                        fixed_minor: Math.round(reservePkr * 100),
+                        percentage: 0,
+                      },
+                    },
+                    pantry: mappedPantry,
+                    requirements: mappedReqs,
+                    maximum_stores: prefs.maxStores,
+                    shopping_method: 'DELIVERY',
+                    default_travel_cost_minor: prefs.travelCostPkr > 0 ? Math.round(prefs.travelCostPkr * 100) : null,
+                  });
+                  setLivePlan(res);
+                } catch (err) {
+                  setPlanError(err instanceof Error ? err.message : 'Plan optimization failed.');
+                } finally {
+                  setPlanBusy(false);
+                }
+              }}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white hover:bg-[#166534] disabled:opacity-60"
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
-              Generate Plan
+              {planBusy ? 'Optimizing Plan...' : 'Generate Plan'}
             </button>
             <button
               type="button"
@@ -735,18 +856,91 @@ export function RescuePage() {
             </button>
           </div>
 
-          {showGenerateNotice && (
+          {planError && (
+            <p
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-[#DC2626]"
+            >
+              {planError}
+            </p>
+          )}
+          {planNotice && (
+            <p
+              role="status"
+              className="rounded-xl border border-green-200 bg-[#DCFCE7] px-4 py-2.5 text-xs font-semibold text-[#14532D]"
+            >
+              {planNotice}
+            </p>
+          )}
+
+          {livePlan && !demoMode && (
+            <RescueOptimizationPanel
+              plan={livePlan}
+              shoppingList={liveShoppingList}
+              busy={planBusy}
+              onApprove={async () => {
+                setPlanBusy(true);
+                setPlanError(null);
+                try {
+                  const approved = await api.confirmRescuePlan(
+                    livePlan.plan_id,
+                    livePlan.plan_version_id
+                  );
+                  setLivePlan(approved);
+                  setPlanNotice('Plan approved and activated. Actual budget remains untouched until purchases are confirmed.');
+                } catch (err) {
+                  setPlanError(err instanceof Error ? err.message : 'Approval failed.');
+                } finally {
+                  setPlanBusy(false);
+                }
+              }}
+              onCancel={async () => {
+                setPlanBusy(true);
+                try {
+                  const cancelled = await api.cancelRescuePlan(livePlan.plan_id);
+                  setLivePlan(cancelled);
+                  setPlanNotice('Shopping plan cancelled.');
+                } finally {
+                  setPlanBusy(false);
+                }
+              }}
+              onGenerateList={async () => {
+                setPlanBusy(true);
+                try {
+                  const list = await api.generatePlanShoppingList(livePlan.plan_id);
+                  setLiveShoppingList(list);
+                } finally {
+                  setPlanBusy(false);
+                }
+              }}
+              onRecordPurchase={async (amountPkr) => {
+                setPlanBusy(true);
+                setPlanError(null);
+                try {
+                  await householdApi.confirmPurchase({
+                    confirmed_total_minor: Math.round(amountPkr * 100),
+                    idempotency_key: `rescue-${livePlan.plan_id}-${Math.round(amountPkr * 100)}`,
+                  });
+                  setPlanNotice(`Recorded confirmed actual purchase of PKR ${amountPkr.toLocaleString()}.`);
+                } catch (err) {
+                  setPlanError(err instanceof Error ? err.message : 'Could not record purchase.');
+                } finally {
+                  setPlanBusy(false);
+                }
+              }}
+            />
+          )}
+
+          {showGenerateNotice && demoMode && (
             <div
               role="status"
-              className="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50 p-3.5 text-xs text-[#2563EB]"
+              className="flex items-start gap-2.5 rounded-xl border border-purple-200 bg-purple-50 p-3.5 text-xs text-purple-900"
             >
               <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div>
-                <p className="font-semibold">
-                  Deterministic Whole-Package Optimization Arrives in Phase 7
-                </p>
-                <p className="mt-0.5 text-blue-800">
-                  Phase 2 does not fabricate optimization outputs. Save your local draft now; Phase 7 will optimize real retailer and kiryana prices against your PKR {budgetCalc.remainingPkr.toLocaleString()} budget.
+                <p className="font-semibold">Demo Mode Active</p>
+                <p className="mt-0.5">
+                  Disable Demo Mode to run live Phase 7 Rashan Rescue budget optimization against verified retailer and private Kiryana prices.
                 </p>
               </div>
             </div>

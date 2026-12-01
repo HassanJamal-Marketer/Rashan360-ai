@@ -18,6 +18,7 @@ import {
   ReceiptItemTable,
   ShelfPriceComparison,
 } from '../features/haqcheck/HaqCheckComponents';
+import { HaqCheckWorkflow } from '../features/haqcheck/HaqCheckWorkflow';
 import {
   PROVISIONAL_CITIES,
   type EvidenceFileMeta,
@@ -157,12 +158,16 @@ export function HaqCheckPage() {
         subtitle={t.pages.haqcheckSubtitle}
       />
 
-      <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs text-[#64748B]">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#14532D]" aria-hidden="true" />
-        <span>
-          Privacy guarantee: Uploaded receipt images are validated locally in your browser, never persisted in localStorage, and not sent to any external service during Phase 2.
-        </span>
-      </div>
+      {!demoMode && <HaqCheckWorkflow />}
+
+      {demoMode && (
+        <>
+          <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs text-[#64748B]">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#14532D]" aria-hidden="true" />
+            <span>
+              Demo Mode preview: Showing isolated synthetic receipt fixtures. Disable Demo Mode to use Gemini multimodal extraction and private HaqCheck 2.0 auditing.
+            </span>
+          </div>
 
       {/* Stepper */}
       <nav aria-label="HaqCheck audit steps" className="flex gap-1.5 overflow-x-auto pb-1">
@@ -372,6 +377,8 @@ export function HaqCheckPage() {
           {t.common.next}
         </button>
       </div>
+        </>
+      )}
     </div>
   );
 }

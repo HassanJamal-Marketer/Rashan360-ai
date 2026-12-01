@@ -6,6 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -87,9 +88,16 @@ class ShoppingPlanVersion(Base):
     estimated_total_minor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     estimated_additional_cost_minor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     available_budget_minor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    protected_reserve_minor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     shortfall_minor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    affordability_status: Mapped[str] = mapped_column(String(24), nullable=False, default="UNKNOWN")
+    completeness_status: Mapped[str] = mapped_column(String(32), nullable=False, default="INSUFFICIENT_DATA")
+    solver_status: Mapped[str] = mapped_column(String(32), nullable=False, default="INFEASIBLE")
+    selected_strategy: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    needs_review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     input_snapshot: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     source_snapshot: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    result_snapshot_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     generation_reason: Mapped[str] = mapped_column(String(120), nullable=False, default="initial_draft")
     approval_status: Mapped[str] = mapped_column(String(24), nullable=False, default="draft")
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -192,7 +200,8 @@ class HouseholdEvent(Base):
             "event_type IN ('BUDGET_CREATED','BUDGET_ADJUSTED','PURCHASE_CONFIRMED',"
             "'PANTRY_UPDATED','REQUIREMENT_UPDATED','PRICE_SNAPSHOT_IMPORTED',"
             "'PLAN_APPROVED','PLAN_REVIEW_REQUESTED',"
-            "'RETAIL_PRICE_SNAPSHOT_IMPORTED','QUOTATION_CONFIRMED','QUOTATION_UPDATED','QUOTATION_EXPIRED')",
+            "'RETAIL_PRICE_SNAPSHOT_IMPORTED','QUOTATION_CONFIRMED','QUOTATION_UPDATED','QUOTATION_EXPIRED',"
+            "'RECEIPT_CONFIRMED','RECEIPT_AUDITED','RECEIPT_LINKED_TO_PURCHASE')",
             name="ck_household_events_type",
         ),
         CheckConstraint(

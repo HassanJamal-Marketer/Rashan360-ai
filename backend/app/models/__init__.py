@@ -21,6 +21,7 @@ from app.models.household import (
 )
 from app.models.operations import (
     AuditFinding,
+    ComplaintDraft,
     GroceryRequirement,
     PantryItem,
     Quotation,
@@ -29,6 +30,7 @@ from app.models.operations import (
     ReceiptAudit,
     ReceiptEvidence,
     ReceiptItem,
+    ShelfPriceEvidence,
     SubstitutionPreference,
 )
 from app.models.planning import (
@@ -55,6 +57,7 @@ __all__ = [
     "BudgetCycle",
     "CanonicalProduct",
     "City",
+    "ComplaintDraft",
     "ConsentRecord",
     "DataSource",
     "GroceryRequirement",
@@ -80,6 +83,7 @@ __all__ = [
     "ReceiptEvidence",
     "ReceiptItem",
     "Retailer",
+    "ShelfPriceEvidence",
     "ShoppingPlan",
     "ShoppingPlanItem",
     "ShoppingPlanVersion",

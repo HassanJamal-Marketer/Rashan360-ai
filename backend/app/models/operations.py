@@ -191,6 +191,7 @@ class Receipt(Base):
         CheckConstraint("discount_total_minor >= 0", name="ck_receipts_disc_nonneg"),
         CheckConstraint("tax_total_minor >= 0", name="ck_receipts_tax_nonneg"),
         CheckConstraint("grand_total_minor >= 0", name="ck_receipts_grand_nonneg"),
+        CheckConstraint("additional_charges_minor >= 0", name="ck_receipts_add_charges_nonneg"),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
@@ -201,6 +202,8 @@ class Receipt(Base):
         String(64), ForeignKey("stores.id", ondelete="SET NULL"), nullable=True
     )
     store_label: Mapped[str] = mapped_column(String(160), nullable=False)
+    merchant_branch: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    receipt_reference: Mapped[str | None] = mapped_column(String(120), nullable=True)
     city_id: Mapped[str] = mapped_column(
         String(64), ForeignKey("cities.id", ondelete="RESTRICT"), nullable=False
     )
@@ -209,9 +212,19 @@ class Receipt(Base):
     subtotal_minor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     discount_total_minor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     tax_total_minor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    additional_charges_minor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     grand_total_minor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    payment_amount_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    change_amount_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    document_type: Mapped[str] = mapped_column(String(32), nullable=False, default="manual")
+    tax_basis: Mapped[str] = mapped_column(String(24), nullable=False, default="exclusive")
     extraction_status: Mapped[str] = mapped_column(String(24), nullable=False, default="manual")
     confirmation_status: Mapped[str] = mapped_column(String(24), nullable=False, default="confirmed")
+    lifecycle_status: Mapped[str] = mapped_column(String(24), nullable=False, default="DRAFT")
+    unreadable_fields_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    extraction_warnings_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    linked_purchase_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
@@ -229,19 +242,27 @@ class ReceiptItem(Base):
     receipt_id: Mapped[str] = mapped_column(
         String(64), ForeignKey("receipts.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    line_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     original_product_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    brand_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     canonical_product_id: Mapped[str | None] = mapped_column(
         String(64), ForeignKey("canonical_products.id", ondelete="SET NULL"), nullable=True
     )
     optional_product_variant_id: Mapped[str | None] = mapped_column(
         String(64), ForeignKey("product_variants.id", ondelete="SET NULL"), nullable=True
     )
+    package_quantity: Mapped[Decimal | None] = mapped_column(Numeric(12, 4), nullable=True)
+    package_unit: Mapped[str | None] = mapped_column(String(24), nullable=True)
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
     unit: Mapped[str] = mapped_column(String(24), nullable=False)
     unit_price_minor: Mapped[int] = mapped_column(Integer, nullable=False)
     line_total_minor: Mapped[int] = mapped_column(Integer, nullable=False)
     discount_minor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     tax_minor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    price_basis: Mapped[str] = mapped_column(String(32), nullable=False, default="UNIT_PRICE_AND_TOTAL")
+    is_grocery: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    review_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    unreadable_fields_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     match_classification: Mapped[str] = mapped_column(String(32), nullable=False, default="UNMATCHED")
     confirmation_status: Mapped[str] = mapped_column(String(24), nullable=False, default="confirmed")
 
@@ -274,6 +295,7 @@ class ReceiptAudit(Base):
     )
     audit_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     audit_status: Mapped[str] = mapped_column(String(24), nullable=False, default="completed")
+    report_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -305,3 +327,66 @@ class AuditFinding(Base):
     evidence_status: Mapped[str] = mapped_column(String(32), nullable=False, default="verified_arithmetic")
     user_review_status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
     explanation: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class ShelfPriceEvidence(Base):
+    """User-confirmed supermarket shelf-label evidence linked to a receipt item."""
+
+    __tablename__ = "shelf_price_evidences"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    household_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("households.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    receipt_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("receipts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    receipt_item_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("receipt_items.id", ondelete="SET NULL"), nullable=True
+    )
+    store_label: Mapped[str] = mapped_column(String(160), nullable=False)
+    merchant_branch: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    observation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    product_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    brand_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    product_variant: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    barcode: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    package_quantity: Mapped[Decimal | None] = mapped_column(Numeric(12, 4), nullable=True)
+    package_unit: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    displayed_price_minor: Mapped[int] = mapped_column(Integer, nullable=False)
+    regular_price_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    promotional_price_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    offer_conditions: Mapped[str | None] = mapped_column(Text, nullable=True)
+    membership_required: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    quantity_restriction: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    offer_valid_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    offer_valid_until: Mapped[date | None] = mapped_column(Date, nullable=True)
+    compatibility_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    comparison_result_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class ComplaintDraft(Base):
+    """Grounded consumer complaint draft (never submitted automatically)."""
+
+    __tablename__ = "complaint_drafts"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    household_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("households.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    receipt_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("receipts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    receipt_audit_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("receipt_audits.id", ondelete="SET NULL"), nullable=True
+    )
+    merchant_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    merchant_branch: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    purchase_date: Mapped[date] = mapped_column(Date, nullable=False)
+    language: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
+    draft_title: Mapped[str] = mapped_column(String(200), nullable=False)
+    draft_body: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_summary_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    submission_status: Mapped[str] = mapped_column(String(24), nullable=False, default="draft_only")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)

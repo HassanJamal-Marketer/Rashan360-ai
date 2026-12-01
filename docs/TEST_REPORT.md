@@ -137,3 +137,30 @@
 | Frontend Vitest (`tests/finance.test.ts` + `tests/App.test.tsx`) | 15 | 0 | 0 | PASS |
 | Frontend Production Build (`npm run build`) | 1 | 0 | 0 | PASS (0 warnings) |
 | Automated Chrome Browser Walkthrough (Scenarios A–M) | 0 | 0 | 1 | NOT TESTED (BLOCKED: `DevToolsActivePort` ENOENT) |
+
+## Phase 7 Verification Summary (2026-12-01)
+
+| Suite / Check | Passed | Failed | Skipped | Status |
+| :--- | :---: | :---: | :---: | :--- |
+| Backend Pytest (Phases 1, 3–7 — including `test_phase7_rashan_rescue.py`) | 34 | 0 | 0 | PASS |
+| Alembic Migration (`b601_phase6_comparisons -> b701_phase7_rashan_rescue`) | 1 | 0 | 0 | PASS (2,880 PBS + 42 Avenzo preserved) |
+| Frontend TypeScript (`npm run typecheck`) | 1 | 0 | 0 | PASS (0 errors) |
+| Frontend ESLint (`npm run lint`) | 1 | 0 | 0 | PASS (0 errors, 0 warnings) |
+| Frontend Vitest (`tests/finance.test.ts` + `tests/App.test.tsx`) | 15 | 0 | 0 | PASS |
+| Frontend Production Build (`npm run build`) | 1 | 0 | 0 | PASS (0 warnings) |
+| Automated Chrome Browser Walkthrough | 0 | 0 | 1 | NOT TESTED (BLOCKED: `DevToolsActivePort` ENOENT) |
+
+### Phase 7 Independent QA Audit Addendum (2026-12-01)
+- **Defect Caught & Fixed**: `POST /api/v1/purchases` in `backend/app/api/v1/household.py` previously returned the existing purchase without checking whether a reused `idempotency_key` carried a conflicting `confirmed_total_minor`. Fixed to return `HTTP 409 Conflict` on conflicting idempotency-key reuse, and added regression assertions for conflicting key reuse, stale proposal version rejection (`409`), partial purchases leaving the approved plan active, and oversized optimization requests (`41` items -> `422`) in `backend/tests/test_phase7_rashan_rescue.py`.
+- Verified live app servers on `http://127.0.0.1:8001` & `http://127.0.0.1:5173`, authentic DB counts intact (`2,880` PBS obs + `42` Avenzo obs), and full **49/49** automated test regression (`34` Pytest + `15` Vitest), `0` TS errors, `0` ESLint errors/warnings, `0` Vite build warnings.
+
+
+---
+
+## Phase 8 Test Run (`2026-12-01`)
+- Backend Pytest (`pytest -v`): **44 passed, 0 failed** (37 regression + 7 Phase 8 HaqCheck/Gemini/upload/audit/purchase-linking tests).
+- Frontend Vitest (`npm test -- --run`): **15 passed, 0 failed**.
+- Frontend static checks: `tsc --noEmit` (0 errors), `npm run lint` (0 errors/warnings), `npm run build` (0 warnings).
+- Genuine live Gemini multimodal integration (`gemini-3.5-flash-lite`): **PASS** (printed + handwritten Roman Urdu synthetic bills; see `docs/HAQCHECK_TEST_REPORT.md`).
+- Authentic PBS live DB benchmark (`white_sugar`, Lahore, `2026-11-26`): **PASS** (`2,880` PBS + `42` Avenzo observations intact).
+- Browser visual verification: **NOT TESTED** (Playwright not installed; Chrome remote debugging disabled).

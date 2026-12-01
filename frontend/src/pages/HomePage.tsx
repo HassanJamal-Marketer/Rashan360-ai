@@ -26,6 +26,7 @@ import { useAppState } from '../context/AppStateContext';
 import { SourceFreshnessIndicator } from '../features/compare/RetailCards';
 import {
   api,
+  type BackendPlannerStateOut,
   type BackendQuotationOut,
   type BackendRetailStatusOut,
 } from '../services/api';
@@ -47,6 +48,7 @@ export function HomePage() {
   const [submittedQuery, setSubmittedQuery] = useState<string | null>(null);
   const [retailStatus, setRetailStatus] = useState<BackendRetailStatusOut | null>(null);
   const [backendQuotations, setBackendQuotations] = useState<BackendQuotationOut[]>([]);
+  const [plannerState, setPlannerState] = useState<BackendPlannerStateOut | null>(null);
 
   useEffect(() => {
     if (demoMode) return;
@@ -54,10 +56,12 @@ export function HomePage() {
     Promise.all([
       api.fetchRetailerStatus().catch(() => null),
       api.fetchQuotations().catch(() => [] as BackendQuotationOut[]),
-    ]).then(([rs, qs]) => {
+      api.fetchPlannerState().catch(() => null),
+    ]).then(([rs, qs, ps]) => {
       if (!active) return;
       setRetailStatus(rs);
       setBackendQuotations(qs);
+      setPlannerState(ps);
     });
     return () => {
       active = false;
@@ -149,8 +153,39 @@ export function HomePage() {
 
       {/* Section C: Adaptive Agent Status */}
       <AgentStatusCard
-        status={demoMode ? 'updated_plan_proposed' : 'no_active_plan'}
+        status={
+          demoMode
+            ? 'updated_plan_proposed'
+            : plannerState?.active_plan
+              ? plannerState.pending_review_requests > 0
+                ? 'plan_awaiting_review'
+                : 'plan_up_to_date'
+              : 'no_active_plan'
+        }
       />
+
+      {!demoMode && plannerState?.active_plan && (
+        <section className="rounded-2xl border border-green-200 bg-[#DCFCE7]/40 p-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-semibold text-[#14532D]">
+              Active Rashan Rescue Plan · Essential Coverage:{' '}
+              {Number(plannerState.active_plan.essential_coverage_pct).toFixed(0)}% ·
+              Protected Reserve: PKR {plannerState.active_plan.budget_snapshot.protected_reserve_pkr}
+            </p>
+            <Link
+              to="/rescue"
+              className="font-semibold text-[#14532D] underline"
+            >
+              Open Plan
+            </Link>
+          </div>
+          {plannerState.pending_review_requests > 0 && (
+            <p className="mt-1 text-[#92400E]">
+              {plannerState.pending_review_requests} pending plan review request(s) due to household updates.
+            </p>
+          )}
+        </section>
+      )}
 
       {/* Section E: Quick AI Input */}
       <section

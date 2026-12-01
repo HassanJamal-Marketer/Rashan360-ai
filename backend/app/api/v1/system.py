@@ -7,7 +7,13 @@ from fastapi.responses import JSONResponse
 
 from app.config import Settings
 from app.db import check_database_connection
-from app.schemas.system import DatabaseHealth, HealthResponse, VersionResponse
+from app.schemas.system import (
+    AIStatusResponse,
+    DatabaseHealth,
+    HealthResponse,
+    VersionResponse,
+)
+from app.services.gemini_client import GeminiClientService
 
 router = APIRouter(tags=["system"])
 
@@ -51,3 +57,15 @@ def get_version(request: Request) -> VersionResponse:
         version=settings.app_version,
         environment=settings.app_env,
     )
+
+
+@router.get(
+    "/ai/status",
+    response_model=AIStatusResponse,
+    summary="Non-sensitive Gemini AI configuration status",
+)
+def get_ai_status(request: Request) -> AIStatusResponse:
+    """Return whether Gemini is configured and which model is active (never leaks keys)."""
+    settings: Settings = request.app.state.settings
+    service = GeminiClientService(settings)
+    return AIStatusResponse(**service.get_status())

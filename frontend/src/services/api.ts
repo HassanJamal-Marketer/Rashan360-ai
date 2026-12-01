@@ -90,6 +90,48 @@ async function requestJson<T>(
   return (await response.json()) as T;
 }
 
+async function requestMultipart<T>(
+  path: string,
+  formData: FormData,
+  signal?: AbortSignal
+): Promise<T> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  };
+  const csrf = readCsrfCookie();
+  if (csrf) {
+    headers['X-CSRF-Token'] = csrf;
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers,
+    credentials: 'include',
+    body: formData,
+    signal,
+  });
+
+  if (!response.ok) {
+    let message = `Request failed with status ${response.status}`;
+    let code = 'http_error';
+    try {
+      const data = (await response.json()) as Partial<ApiErrorEnvelope> & { detail?: string };
+      if (data.error?.message) {
+        message = data.error.message;
+      } else if (typeof data.detail === 'string') {
+        message = data.detail;
+      }
+      if (data.error?.code) {
+        code = data.error.code;
+      }
+    } catch {
+      // Fallback
+    }
+    throw new ApiError(message, response.status, code);
+  }
+  return (await response.json()) as T;
+}
+
 export const systemApi = {
   getHealth: (signal?: AbortSignal) =>
     requestJson<HealthResponse>('/api/v1/health', { signal }),
@@ -338,6 +380,31 @@ export const api = {
     requestJson<BackendShoppingListOut>(
       `/api/v1/compare/${encodeURIComponent(comparisonId)}/shopping-list`,
       { method: 'POST', body: { strategy } }
+    ),
+
+  // --- Phase 7: Rashan Rescue Planner ---
+  fetchPlannerState: () => requestJson<BackendPlannerStateOut>('/api/v1/planner/state'),
+  optimizeRescuePlan: (payload: BackendRescueOptimizeRequest) =>
+    requestJson<BackendRescuePlanResponse>('/api/v1/planner/optimize', {
+      method: 'POST',
+      body: payload,
+    }),
+  fetchActivePlan: () => requestJson<BackendRescuePlanResponse | null>('/api/v1/planner/active'),
+  fetchPlanHistory: () => requestJson<BackendPlanHistoryItem[]>('/api/v1/planner/history'),
+  confirmRescuePlan: (planId: string, expectedVersionId?: string) =>
+    requestJson<BackendRescuePlanResponse>(
+      `/api/v1/planner/${encodeURIComponent(planId)}/confirm`,
+      { method: 'POST', body: { expected_version_id: expectedVersionId ?? null } }
+    ),
+  cancelRescuePlan: (planId: string) =>
+    requestJson<BackendRescuePlanResponse>(
+      `/api/v1/planner/${encodeURIComponent(planId)}/cancel`,
+      { method: 'POST' }
+    ),
+  generatePlanShoppingList: (planId: string) =>
+    requestJson<BackendShoppingListOut>(
+      `/api/v1/planner/${encodeURIComponent(planId)}/shopping-list`,
+      { method: 'POST' }
     ),
 };
 
@@ -701,3 +768,515 @@ export interface BackendShoppingListOut {
   warnings: string[];
   copyable_text: string;
 }
+
+export interface BackendRescueOptimizeRequest {
+  city_id: string;
+  household_size: number;
+  budget: {
+    allocated_budget_minor: number;
+    opening_spending_minor: number;
+    confirmed_adjustments_minor?: number;
+    confirmed_purchases_minor?: number;
+    reset_date?: string | null;
+    custom_planning_days?: number | null;
+    reserve: {
+      mode: 'none' | 'fixed_pkr' | 'percentage';
+      fixed_minor: number;
+      percentage: number;
+    };
+  };
+  pantry: {
+    product_id: string;
+    available_quantity: number;
+    unit: string;
+    expiry_date?: string | null;
+    usability_confirmed?: boolean;
+  }[];
+  requirements: {
+    product_id: string;
+    target_quantity: number;
+    min_quantity?: number | null;
+    unit: string;
+    priority: 'ESSENTIAL' | 'IMPORTANT' | 'OPTIONAL';
+    priority_order?: number;
+    preferred_brand?: string | null;
+    allow_substitution?: boolean;
+  }[];
+  maximum_stores: number;
+  shopping_method: 'IN_STORE' | 'DELIVERY' | 'MIXED';
+  default_travel_cost_minor?: number | null;
+  default_delivery_fee_minor?: number | null;
+}
+
+export interface BackendRescuePlanResponse {
+  plan_id: string;
+  plan_version_id: string;
+  version_number: number;
+  plan_status: string;
+  approval_status: string;
+  needs_review: boolean;
+  created_at: string;
+  city_id: string;
+  budget_snapshot: {
+    remaining_budget_minor: number;
+    remaining_budget_pkr: string;
+    protected_reserve_minor: number;
+    protected_reserve_pkr: string;
+    available_planning_minor: number;
+    available_planning_pkr: string;
+    days_remaining: number;
+    daily_allowance_pkr: string | null;
+    daily_spendable_pkr: string | null;
+    is_overspent: boolean;
+    warnings: string[];
+  };
+  affordability_status: string;
+  completeness_status: string;
+  solver_status: string;
+  essential_coverage_pct: string;
+  target_coverage_pct: string;
+  selected_strategy: string | null;
+  recommended_basket: BackendStrategyResult | null;
+  deferred_requirements: string[];
+  missing_products: {
+    product_id: string;
+    required_quantity: string;
+    required_unit: string;
+    reason: string;
+  }[];
+  cash_flow: {
+    actual_remaining_budget_pkr: string;
+    protected_reserve_pkr: string;
+    available_planning_budget_pkr: string;
+    proposed_shopping_cost_pkr: string | null;
+    projected_remaining_budget_pkr: string | null;
+    projected_unallocated_balance_pkr: string | null;
+    note: string;
+  };
+  shortfall: {
+    has_shortfall: boolean;
+    shortfall_type: string;
+    estimated_shortfall_pkr: string;
+    shortfall_after_reserve_release_pkr: string;
+    causes: string[];
+    explanation: string;
+  };
+  scenarios: {
+    scenario_id: string;
+    title: string;
+    description: string;
+    estimated_total_pkr: string | null;
+    essential_coverage_pct: string;
+    uses_reserve_release: boolean;
+    uses_substitutions: boolean;
+    required_approvals: string[];
+  }[];
+  explanation: string;
+}
+
+export interface BackendPlanHistoryItem {
+  plan_id: string;
+  plan_version_id: string;
+  version_number: number;
+  plan_status: string;
+  approval_status: string;
+  affordability_status: string;
+  completeness_status: string;
+  estimated_total_minor: number;
+  protected_reserve_minor: number;
+  shortfall_minor: number;
+  needs_review: boolean;
+  created_at: string;
+}
+
+export interface BackendPlannerStateOut {
+  household_id: string;
+  city_id: string | null;
+  household_size: number;
+  budget: BackendRescuePlanResponse['budget_snapshot'] | null;
+  pantry_count: number;
+  requirement_count: number;
+  active_plan: BackendRescuePlanResponse | null;
+  pending_review_requests: number;
+}
+
+// --- Phase 8: HaqCheck 2.0 & Gemini Multimodal AI ---
+
+export interface BackendAIStatus {
+  enabled: boolean;
+  configured: boolean;
+  provider: 'google-genai';
+  model: string;
+  fallback_model: string;
+  sdk_version: string;
+  multimodal_available: boolean;
+  availability:
+    | 'NOT_CONFIGURED'
+    | 'DISABLED'
+    | 'CONFIGURED_NOT_VERIFIED'
+    | 'AVAILABLE'
+    | 'QUOTA_EXCEEDED'
+    | 'TEMPORARILY_UNAVAILABLE'
+    | 'MODEL_UNAVAILABLE';
+  last_successful_test_at: string | null;
+  manual_fallback_available: boolean;
+}
+
+export interface BackendExtractedReceiptItem {
+  line_number: number;
+  original_product_text: string;
+  product_name_candidate: string | null;
+  brand_candidate: string | null;
+  package_quantity: string | null;
+  package_unit: string | null;
+  purchase_quantity: string | null;
+  purchase_unit: string | null;
+  unit_price: string | null;
+  printed_line_total: string | null;
+  line_discount: string | null;
+  line_tax: string | null;
+  price_basis: string;
+  unreadable_fields: string[];
+  review_required: boolean;
+}
+
+export interface BackendReceiptExtractionResponse {
+  lifecycle_status: string;
+  review_required: boolean;
+  extracted: {
+    document_type: string;
+    merchant_name: string | null;
+    merchant_branch: string | null;
+    city: string | null;
+    receipt_date: string | null;
+    receipt_reference: string | null;
+    currency: string | null;
+    items: BackendExtractedReceiptItem[];
+    printed_subtotal: string | null;
+    printed_discount: string | null;
+    printed_tax: string | null;
+    printed_additional_charges: string | null;
+    printed_grand_total: string | null;
+    unreadable_fields: string[];
+    extraction_warnings: string[];
+  };
+  product_matches: {
+    line_number: number;
+    original_product_text: string;
+    canonical_product_id: string | null;
+    canonical_product_name: string | null;
+    match_classification: string;
+    requires_confirmation: boolean;
+    candidate_product_ids: string[];
+  }[];
+  warnings: string[];
+  model_used: string;
+  prompt_version: string;
+  duration_ms: number;
+  image_metadata: {
+    mime_type: string;
+    width: number;
+    height: number;
+    original_size_bytes: number;
+    metadata_stripped: boolean;
+    raw_image_persisted: boolean;
+  };
+}
+
+export interface BackendHaqReceiptItem {
+  id: string;
+  line_number: number;
+  original_product_name: string;
+  brand_name: string | null;
+  canonical_product_id: string | null;
+  package_quantity: string | null;
+  package_unit: string | null;
+  quantity: string;
+  unit: string;
+  unit_price_minor: number;
+  unit_price_pkr: string;
+  line_total_minor: number;
+  line_total_pkr: string;
+  discount_minor: number;
+  tax_minor: number;
+  price_basis: string;
+  is_grocery: boolean;
+  review_required: boolean;
+  unreadable_fields: string[];
+  match_classification: string;
+  confirmation_status: string;
+}
+
+export interface BackendHaqReceipt {
+  id: string;
+  store_label: string;
+  merchant_branch: string | null;
+  receipt_reference: string | null;
+  city_id: string;
+  receipt_date: string;
+  currency: string;
+  subtotal_minor: number;
+  subtotal_pkr: string;
+  discount_total_minor: number;
+  discount_total_pkr: string;
+  tax_total_minor: number;
+  tax_total_pkr: string;
+  additional_charges_minor: number;
+  additional_charges_pkr: string;
+  grand_total_minor: number;
+  grand_total_pkr: string;
+  document_type: string;
+  tax_basis: 'exclusive' | 'inclusive' | 'unknown';
+  extraction_status: string;
+  confirmation_status: string;
+  lifecycle_status: string;
+  unreadable_fields: string[];
+  extraction_warnings: string[];
+  confirmed_at: string | null;
+  linked_purchase_id: string | null;
+  created_at: string;
+  has_audit_report: boolean;
+  latest_audit_version: number | null;
+  shelf_evidence_count: number;
+  items: BackendHaqReceiptItem[];
+}
+
+export interface BackendEvidenceReportBundle {
+  audit_id: string;
+  audit_version: number;
+  receipt_id: string;
+  report: {
+    report_version: string;
+    receipt_summary: Record<string, unknown>;
+    confirmed_items: Record<string, unknown>[];
+    layer_1_arithmetic: {
+      status: string;
+      expected_subtotal_pkr: string;
+      printed_subtotal_pkr: string | null;
+      confirmed_discount_pkr: string;
+      confirmed_tax_pkr: string;
+      confirmed_additional_charges_pkr: string;
+      expected_grand_total_pkr: string | null;
+      printed_grand_total_pkr: string;
+      grand_total_difference_pkr: string | null;
+      tax_basis: string;
+      rounding_rule: string;
+      findings: {
+        finding_type: string;
+        affected_line_numbers: number[];
+        printed_amount_pkr: string | null;
+        calculated_amount_pkr: string | null;
+        difference_pkr: string | null;
+        explanation: string;
+        review_required: boolean;
+      }[];
+      aggregation_note: string;
+    };
+    layer_2_shelf_price: {
+      outcome: string;
+      applicable_shelf_price_pkr: string | null;
+      checkout_unit_price_pkr: string;
+      unit_difference_pkr: string | null;
+      eligible_quantity: string;
+      potential_total_difference_pkr: string | null;
+      blocking_reasons: string[];
+      explanation: string;
+    }[];
+    layer_3_notified_price: {
+      outcome: string;
+      product_name: string;
+      jurisdiction: string | null;
+      receipt_normalized_unit_price_pkr: string | null;
+      applicable_maximum_unit_price_pkr: string | null;
+      comparison_unit: string | null;
+      estimated_difference_pkr: string | null;
+      source_document: string | null;
+      explanation: string;
+    }[];
+    separate_pbs_benchmark: {
+      label: string;
+      legal_status: string;
+      items: {
+        classification: string;
+        product_name: string;
+        city_id: string;
+        observation_date: string | null;
+        comparison_unit: string | null;
+        receipt_normalized_price_pkr: string | null;
+        pbs_min_pkr: string | null;
+        pbs_avg_pkr: string | null;
+        pbs_max_pkr: string | null;
+        difference_from_average_pkr: string | null;
+        disclaimer: string;
+        explanation: string;
+      }[];
+    };
+    aggregation_policy: string;
+    unresolved_uncertainties: string[];
+    recommended_next_steps: string[];
+    printable_text: string;
+  };
+}
+
+export interface BackendComplaintDraft {
+  id: string;
+  receipt_id: string;
+  draft_title: string;
+  draft_body: string;
+  language: 'en' | 'ur';
+  submission_status: 'draft_only';
+  auto_submitted: boolean;
+  disclaimer: string;
+}
+
+export interface BackendPurchasePreview {
+  receipt_id: string;
+  already_linked_purchase_id: string | null;
+  receipt_grand_total_minor: number;
+  receipt_grand_total_pkr: string;
+  confirmed_grocery_spending_minor: number;
+  confirmed_grocery_spending_pkr: string;
+  excluded_non_grocery_minor: number;
+  excluded_non_grocery_pkr: string;
+  excluded_item_count: number;
+  included_grocery_item_count: number;
+  additional_charges_pkr: string;
+  current_remaining_budget_pkr: string | null;
+  projected_remaining_budget_pkr: string | null;
+  duplicate_candidates: {
+    purchase_id: string;
+    purchase_date: string;
+    confirmed_total_pkr: string;
+    match_signals: string[];
+    confidence_note: string;
+  }[];
+}
+
+export interface BackendQuotationImageExtraction {
+  source_classification: 'USER_REPORTED_QUOTATION';
+  review_required: boolean;
+  extracted: {
+    source_kind: string;
+    shop_name: string | null;
+    city: string | null;
+    quotation_date: string | null;
+    validity_end: string | null;
+    items: {
+      line_number: number;
+      original_product_text: string;
+      product_name_candidate: string | null;
+      brand_candidate: string | null;
+      package_quantity: string | null;
+      package_unit: string | null;
+      quoted_price: string | null;
+      price_basis: 'TOTAL_FOR_QUANTITY' | 'PRICE_PER_UNIT' | 'UNKNOWN';
+      offer_conditions: string | null;
+      unreadable_fields: string[];
+      review_required: boolean;
+    }[];
+    extraction_warnings: string[];
+  };
+  product_matches: {
+    line_number: number;
+    canonical_product_id: string | null;
+    match_classification: string;
+    requires_confirmation: boolean;
+  }[];
+  warnings: string[];
+  model_used: string;
+  duration_ms: number;
+}
+
+export const haqcheckApi = {
+  getAiStatus: (signal?: AbortSignal) =>
+    requestJson<BackendAIStatus>('/api/v1/ai/status', { signal }),
+
+  extractReceiptImage: (file: File, consentGranted: boolean) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('consent_granted', String(consentGranted));
+    return requestMultipart<BackendReceiptExtractionResponse>('/api/v1/haqcheck/extract', fd);
+  },
+
+  extractShelfImage: (file: File, consentGranted: boolean) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('consent_granted', String(consentGranted));
+    return requestMultipart<Record<string, unknown>>('/api/v1/haqcheck/shelf/extract', fd);
+  },
+
+  extractQuotationImage: (file: File, consentGranted: boolean) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('consent_granted', String(consentGranted));
+    return requestMultipart<BackendQuotationImageExtraction>(
+      '/api/v1/quotations/extract-image',
+      fd
+    );
+  },
+
+  listReceipts: () => requestJson<BackendHaqReceipt[]>('/api/v1/haqcheck/receipts'),
+
+  getReceipt: (id: string) => requestJson<BackendHaqReceipt>(`/api/v1/haqcheck/receipts/${id}`),
+
+  createReceipt: (payload: Record<string, unknown>) =>
+    requestJson<BackendHaqReceipt>('/api/v1/haqcheck/receipts', {
+      method: 'POST',
+      body: payload,
+    }),
+
+  updateReceipt: (id: string, payload: Record<string, unknown>) =>
+    requestJson<BackendHaqReceipt>(`/api/v1/haqcheck/receipts/${id}`, {
+      method: 'PATCH',
+      body: payload,
+    }),
+
+  confirmReceipt: (id: string) =>
+    requestJson<BackendHaqReceipt>(`/api/v1/haqcheck/receipts/${id}/confirm`, {
+      method: 'POST',
+    }),
+
+  auditReceipt: (id: string) =>
+    requestJson<BackendEvidenceReportBundle>(`/api/v1/haqcheck/receipts/${id}/audit`, {
+      method: 'POST',
+    }),
+
+  shelfCompare: (id: string, payload: Record<string, unknown>) =>
+    requestJson<{ evidence_id: string; comparison: Record<string, unknown> }>(
+      `/api/v1/haqcheck/receipts/${id}/shelf-compare`,
+      { method: 'POST', body: payload }
+    ),
+
+  getReport: (id: string) =>
+    requestJson<BackendEvidenceReportBundle>(`/api/v1/haqcheck/receipts/${id}/report`),
+
+  createComplaintDraft: (id: string, language: 'en' | 'ur' = 'en', userNotes?: string) =>
+    requestJson<BackendComplaintDraft>(`/api/v1/haqcheck/receipts/${id}/complaint-draft`, {
+      method: 'POST',
+      body: { language, user_notes: userNotes || null },
+    }),
+
+  getPurchasePreview: (id: string) =>
+    requestJson<BackendPurchasePreview>(`/api/v1/haqcheck/receipts/${id}/purchase-preview`),
+
+  recordPurchase: (
+    id: string,
+    payload: {
+      idempotency_key: string;
+      confirmed_grocery_total_minor?: number | null;
+      excluded_item_ids?: string[];
+      include_additional_charges?: boolean;
+      acknowledge_potential_duplicates?: boolean;
+    }
+  ) =>
+    requestJson<Record<string, unknown>>(`/api/v1/haqcheck/receipts/${id}/record-purchase`, {
+      method: 'POST',
+      body: payload,
+    }),
+
+  linkPurchase: (id: string, purchaseId: string) =>
+    requestJson<Record<string, unknown>>(`/api/v1/haqcheck/receipts/${id}/link-purchase`, {
+      method: 'POST',
+      body: { purchase_id: purchaseId },
+    }),
+};

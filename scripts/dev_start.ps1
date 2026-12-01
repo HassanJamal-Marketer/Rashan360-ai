@@ -1,4 +1,4 @@
-﻿# Rashan360 AI — Standardized Local Development Startup (Windows PowerShell)
+# Rashan360 AI — Standardized Local Development Startup (Windows PowerShell)
 # Uses backend port 8001 (avoiding conflicts with unrelated local services on port 8000)
 # and frontend port 5173 (Vite proxy defaults to http://127.0.0.1:8001).
 
