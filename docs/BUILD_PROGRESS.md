@@ -13,7 +13,7 @@
 | **Phase 8** | HaqCheck 2.0 three-layer receipt audit | Partial (Core three-layer audit + genuine Gemini multimodal **PASS**; Punjab DOI notified-price acquisition remains **BLOCKED**) |
 | **Phase 9** | Gemini and Google ADK orchestration | Done (`google-adk==2.15.1`, 22 typed tools, genuine live 5-scenario ADK traces, server-controlled approvals, Playwright Chromium Desktop+Mobile verification, 65/65 tests **PASS**) |
 | **Phase 10** | Adaptive household replanning | Done (Durable SQLite outbox processor, startup stale-claim recovery, deterministic evaluator/diff/replanning, Fixtures A–H verified, 4 ADK adaptive tools [26 total], genuine live ADK adaptive check, `AdaptiveReviewPanel` on Home & Rescue, 79/79 automated tests **PASS**; scheduled background daemon explicitly `False`) |
-| **Phase 11** | PricePulse and personal inflation | Pending |
+| **Phase 11** | PricePulse and personal inflation | Done (Historical PBS trends, market movers, cross-city comparison, versioned personal grocery baskets, personal inflation & item contributions, purchasing power distinction, confirmed spending & category reconciliation, 7 new ADK analytics tools [33 total across 8 groups], upgraded `/prices` & Home analytics strip, genuine live ADK Scenarios A & B, 87/87 automated tests **PASS**) |
 | **Phase 12** | Urdu, accessibility, and offline functionality | Pending |
 | **Phase 13** | Comprehensive testing and security | Pending |
 | **Phase 14** | GitHub and deployment | Pending |

@@ -1509,3 +1509,378 @@ export const adaptiveApi = {
       method: 'POST',
     }),
 };
+
+// ============================================================================
+// Phase 11 PricePulse, Personal Inflation & Spending Analytics API
+// ============================================================================
+
+export interface BackendMarketTrendPoint {
+  observation_date: string;
+  publication_date: string | null;
+  retrieved_at: string | null;
+  normalized_unit: string;
+  pbs_minimum_pkr: string | null;
+  pbs_average_pkr: string | null;
+  pbs_maximum_pkr: string | null;
+  selected_price_pkr: string | null;
+  source_reference: string | null;
+}
+
+export interface BackendMarketTrendsResponse {
+  city_id: string;
+  city_name: string;
+  product_id: string;
+  product_name: string;
+  specification: string | null;
+  price_kind: string;
+  normalized_unit: string;
+  observation_count: number;
+  available_dates: string[];
+  series: BackendMarketTrendPoint[];
+  period_change: {
+    from_date: string | null;
+    to_date: string | null;
+    available: boolean;
+    absolute_change_pkr: string | null;
+    percentage_change_display: string | null;
+    direction: string;
+  };
+  latest_change: {
+    from_date: string | null;
+    to_date: string | null;
+    available: boolean;
+    absolute_change_pkr: string | null;
+    percentage_change_display: string | null;
+    direction: string;
+  };
+  methodology_note: string;
+}
+
+export interface BackendMarketMoverItem {
+  product_id: string;
+  product_name: string;
+  city_id: string;
+  city_name: string;
+  normalized_unit: string;
+  price_kind: string;
+  baseline_date: string;
+  current_date: string;
+  previous_price_pkr: string;
+  current_price_pkr: string;
+  absolute_change_pkr: string;
+  percentage_change_display: string;
+  direction: string;
+  source_reference: string | null;
+}
+
+export interface BackendMarketMoversResponse {
+  city_id: string;
+  city_name: string;
+  price_kind: string;
+  available_dates: string[];
+  baseline_date: string | null;
+  current_date: string | null;
+  comparable_count: number;
+  increases: BackendMarketMoverItem[];
+  decreases: BackendMarketMoverItem[];
+  unchanged: BackendMarketMoverItem[];
+  note: string;
+}
+
+export interface BackendCityComparisonResponse {
+  product_id: string;
+  product_name: string;
+  specification: string | null;
+  price_kind: string;
+  normalized_unit: string;
+  observation_date: string | null;
+  date_fallback_disclosed: boolean;
+  available_dates: string[];
+  reference_city_id: string;
+  reference_city_name: string;
+  reference_price_pkr: string | null;
+  city_count: number;
+  cities: {
+    city_id: string;
+    city_name: string;
+    province: string;
+    observed_price_pkr: string;
+    normalized_unit: string;
+    observation_date: string;
+    source_reference: string | null;
+    is_reference_city: boolean;
+    difference_from_reference_pkr: string | null;
+    difference_from_reference_pct: string | null;
+  }[];
+  note: string;
+}
+
+export interface BackendPersonalBasketItem {
+  id?: string;
+  canonical_product_id: string;
+  product_name?: string;
+  specification?: string | null;
+  fixed_quantity: string;
+  normalized_unit: 'kg' | 'L' | 'unit';
+}
+
+export interface BackendPersonalBasketVersion {
+  id: string;
+  basket_id: string;
+  version_number: number;
+  baseline_date: string;
+  city_id: string;
+  price_source_type: string;
+  price_kind: string;
+  change_note: string | null;
+  created_at: string;
+  items: BackendPersonalBasketItem[];
+}
+
+export interface BackendPersonalBasket {
+  id: string;
+  name: string;
+  city_id: string;
+  city_name: string;
+  price_source_type: string;
+  price_kind: string;
+  active_version_id: string | null;
+  active_version: BackendPersonalBasketVersion | null;
+  versions?: BackendPersonalBasketVersion[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BackendPurchasingPower {
+  available: boolean;
+  baseline_basket_pkr?: string;
+  current_basket_pkr?: string;
+  additional_funds_required_pkr: string | null;
+  basket_inflation_display: string | null;
+  purchasing_power_display: string | null;
+  purchasing_power_loss_display: string | null;
+  note: string;
+}
+
+export interface BackendPersonalBasketIndexResponse {
+  basket_id: string;
+  basket_name: string;
+  version_id: string;
+  version_number: number;
+  city_id: string;
+  city_name: string;
+  price_kind: string;
+  baseline_date: string;
+  current_date: string;
+  available_dates: string[];
+  coverage: {
+    matched_item_count: number;
+    total_item_count: number;
+    coverage_pct: string;
+    is_complete_coverage: boolean;
+    missing_baseline_items: string[];
+    missing_current_items: string[];
+    incompatible_items: { product_id: string; reason: string }[];
+  };
+  full_basket: {
+    available: boolean;
+    label: string;
+    baseline_basket_pkr: string | null;
+    current_basket_pkr: string | null;
+    additional_funds_required_pkr: string | null;
+    basket_index_display: string | null;
+    personal_inflation_display: string | null;
+    purchasing_power: BackendPurchasingPower | null;
+  };
+  matched_subset: {
+    available: boolean;
+    label: string;
+    matched_item_count: number;
+    total_item_count: number;
+    coverage_pct: string;
+    baseline_matched_pkr: string;
+    current_matched_pkr: string;
+    additional_funds_required_pkr: string;
+    matched_subset_inflation_display: string;
+    purchasing_power: BackendPurchasingPower;
+  } | null;
+  contributions: {
+    product_id: string;
+    product_name: string;
+    fixed_quantity: string;
+    normalized_unit: string;
+    baseline_unit_price_pkr: string;
+    current_unit_price_pkr: string;
+    baseline_cost_pkr: string;
+    current_cost_pkr: string;
+    cost_change_minor: number;
+    cost_change_pkr: string;
+    percentage_point_contribution_display: string | null;
+    current_source_reference: string | null;
+  }[];
+  methodology_disclaimer: string;
+}
+
+export interface BackendSpendingSummaryResponse {
+  has_active_cycle: boolean;
+  budget_cycle_id: string | null;
+  cycle_start_date?: string;
+  reset_date?: string;
+  is_expired?: boolean;
+  spending: {
+    opening_confirmed_spending_pkr: string;
+    recorded_confirmed_purchases_pkr: string;
+    total_accounted_spending_pkr: string;
+    confirmed_purchase_count: number;
+    unallocated_historical_spending_pkr: string;
+    category_reconciled_total_pkr?: string;
+    opening_spending_disclosure?: string;
+  };
+  categories: {
+    category_id: string;
+    category_name: string;
+    amount_minor: number;
+    amount_pkr: string;
+    share_of_recorded_purchases_pct: string | null;
+  }[];
+  stores: {
+    store_id: string;
+    store_name: string;
+    amount_minor: number;
+    amount_pkr: string;
+  }[];
+  daily_series: {
+    date: string;
+    amount_minor: number;
+    amount_pkr: string;
+  }[];
+  budget_utilization: {
+    original_allocation_pkr: string;
+    confirmed_adjustments_pkr: string;
+    adjusted_allocation_pkr: string;
+    total_accounted_spending_pkr: string;
+    actual_remaining_budget_pkr: string;
+    protected_reserve_pkr: string;
+    available_planning_pkr: string;
+    utilization_pct: string | null;
+    is_overspent: boolean;
+  } | null;
+  spending_pace: {
+    elapsed_days: number;
+    remaining_days: number;
+    is_cycle_expired: boolean;
+    average_accounted_spending_per_day_pkr: string | null;
+    average_recorded_purchases_per_day_pkr: string | null;
+    remaining_daily_planning_allowance_pkr: string | null;
+    note: string;
+  } | null;
+  future_projection: {
+    status: string;
+    actual_spending_to_date_pkr: string;
+    estimated_remaining_shopping_cost_pkr: string | null;
+    projected_end_of_cycle_balance_pkr: string;
+    protected_reserve_pkr: string;
+    expected_shortfall_pkr: string;
+    note: string;
+  } | null;
+  savings_intelligence: {
+    estimated_plan_revision_savings_pkr: string | null;
+    realized_verified_savings_pkr: string | null;
+    note: string;
+  };
+  receipt_intelligence: {
+    confirmed_receipt_count: number;
+    audited_receipt_count: number;
+    receipts_with_findings_count: number;
+    arithmetic_discrepancy_pkr: string;
+    shelf_price_discrepancy_pkr: string;
+    verified_notified_price_findings_count: number;
+    note: string;
+  };
+}
+
+export interface BackendInsightsResponse {
+  source: string;
+  city_id: string;
+  insight_count: number;
+  insights: {
+    category: string;
+    severity: string;
+    message: string;
+  }[];
+}
+
+export const analyticsApi = {
+  getMarketTrends: (
+    params: { city_id: string; product_id: string; price_kind?: string },
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams({
+      city_id: params.city_id,
+      product_id: params.product_id,
+      price_kind: params.price_kind || 'PBS_AVERAGE',
+    });
+    return requestJson<BackendMarketTrendsResponse>(`/api/v1/analytics/market/trends?${qs}`, {
+      signal,
+    });
+  },
+
+  getMarketMovers: (
+    params: { city_id: string; price_kind?: string; limit?: number },
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams({
+      city_id: params.city_id,
+      price_kind: params.price_kind || 'PBS_AVERAGE',
+      limit: String(params.limit ?? 6),
+    });
+    return requestJson<BackendMarketMoversResponse>(`/api/v1/analytics/market/movers?${qs}`, {
+      signal,
+    });
+  },
+
+  compareCities: (
+    params: { product_id: string; reference_city_id: string; price_kind?: string },
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams({
+      product_id: params.product_id,
+      reference_city_id: params.reference_city_id,
+      price_kind: params.price_kind || 'PBS_AVERAGE',
+    });
+    return requestJson<BackendCityComparisonResponse>(`/api/v1/analytics/market/cities?${qs}`, {
+      signal,
+    });
+  },
+
+  listBaskets: (signal?: AbortSignal) =>
+    requestJson<BackendPersonalBasket[]>('/api/v1/analytics/baskets', { signal }),
+
+  createBasket: (body: {
+    name: string;
+    city_id: string;
+    baseline_date: string;
+    price_kind?: string;
+    items: {
+      canonical_product_id: string;
+      fixed_quantity: string;
+      normalized_unit: 'kg' | 'L' | 'unit';
+    }[];
+  }) =>
+    requestJson<BackendPersonalBasket>('/api/v1/analytics/baskets', {
+      method: 'POST',
+      body,
+    }),
+
+  getBasketIndex: (basketId: string, signal?: AbortSignal) =>
+    requestJson<BackendPersonalBasketIndexResponse>(
+      `/api/v1/analytics/baskets/${basketId}/index`,
+      { signal }
+    ),
+
+  getSpendingSummary: (signal?: AbortSignal) =>
+    requestJson<BackendSpendingSummaryResponse>('/api/v1/analytics/spending', { signal }),
+
+  getInsights: (signal?: AbortSignal) =>
+    requestJson<BackendInsightsResponse>('/api/v1/analytics/insights', { signal }),
+};

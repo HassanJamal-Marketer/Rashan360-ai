@@ -1,7 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
-import { FlaskConical, Info, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
+  BarChart3,
+  FlaskConical,
+  Info,
+  Plus,
+  TrendingUp,
+} from 'lucide-react';
+import {
+  Bar,
+  BarChart,
   CartesianGrid,
+  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -9,8 +21,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { BudgetProgress } from '../components/shared/BudgetCards';
-import { GovernmentPriceDetail } from '../components/shared/GovernmentPriceDetail';
 import { CitySelector } from '../components/shared/Selectors';
 import {
   DataSourceBadge,
@@ -20,482 +30,897 @@ import {
 } from '../components/shared/StatusComponents';
 import { useAppState } from '../context/AppStateContext';
 import { DEMO_OFFICIAL_PRICES, DEMO_TREND_POINTS } from '../data/demoFixtures';
-import { pricesApi } from '../services/api';
-import type {
-  LatestOfficialPrice,
-  OfficialHistoryPoint,
-} from '../types/system';
-import { calculateBudgetSummary, formatPKR } from '../utils/finance';
+import {
+  analyticsApi,
+  type BackendCityComparisonResponse,
+  type BackendInsightsResponse,
+  type BackendMarketMoversResponse,
+  type BackendMarketTrendsResponse,
+  type BackendPersonalBasket,
+  type BackendPersonalBasketIndexResponse,
+  type BackendSpendingSummaryResponse,
+} from '../services/api';
 
-type PricePulseTab = 'official' | 'trends' | 'inflation' | 'spending';
+type PricePulseTab = 'trends' | 'cities' | 'inflation' | 'spending';
+
+const PBS_COMMODITIES = [
+  { id: 'wheat_flour', label: 'Wheat Flour (Atta)', unit: 'kg' as const },
+  { id: 'white_sugar', label: 'White Sugar', unit: 'kg' as const },
+  { id: 'basmati_rice', label: 'Basmati Rice', unit: 'kg' as const },
+  { id: 'cooking_oil', label: 'Cooking Oil', unit: 'L' as const },
+  { id: 'vegetable_ghee', label: 'Vegetable Ghee', unit: 'kg' as const },
+  { id: 'fresh_milk', label: 'Fresh Milk', unit: 'L' as const },
+  { id: 'eggs', label: 'Eggs', unit: 'unit' as const },
+  { id: 'chicken_live', label: 'Chicken (Live)', unit: 'kg' as const },
+  { id: 'daal_masoor', label: 'Daal Masoor', unit: 'kg' as const },
+  { id: 'daal_moong', label: 'Daal Moong', unit: 'kg' as const },
+  { id: 'daal_chana', label: 'Daal Chana', unit: 'kg' as const },
+  { id: 'onions', label: 'Onions', unit: 'kg' as const },
+  { id: 'tomatoes', label: 'Tomatoes', unit: 'kg' as const },
+  { id: 'potatoes', label: 'Potatoes', unit: 'kg' as const },
+];
 
 export function PricesPage() {
   const { demoMode, setDemoMode, effectivePrefs, t } = useAppState();
-  const [tab, setTab] = useState<PricePulseTab>('official');
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('all');
-  const [selectedCommodity, setSelectedCommodity] = useState('wheat_flour');
-  const [detailRecord, setDetailRecord] = useState<LatestOfficialPrice | null>(
-    null
+  const [tab, setTab] = useState<PricePulseTab>('trends');
+  const [selectedCommodity, setSelectedCommodity] = useState('white_sugar');
+  const [priceKind, setPriceKind] = useState<'PBS_AVERAGE' | 'PBS_MINIMUM' | 'PBS_MAXIMUM'>(
+    'PBS_AVERAGE'
   );
 
-  // Live backend PBS state (isolated from Demo Mode)
-  const [livePrices, setLivePrices] = useState<LatestOfficialPrice[]>([]);
-  const [liveLoading, setLiveLoading] = useState(false);
-  const [liveHistory, setLiveHistory] = useState<OfficialHistoryPoint[]>([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
+  // Market Trends & Movers state
+  const [trends, setTrends] = useState<BackendMarketTrendsResponse | null>(null);
+  const [movers, setMovers] = useState<BackendMarketMoversResponse | null>(null);
+  const [trendsLoading, setTrendsLoading] = useState(false);
 
-  useEffect(() => {
-    if (demoMode) return;
-    const controller = new AbortController();
-    let active = true;
+  // City Comparison state
+  const [cityComp, setCityComp] = useState<BackendCityComparisonResponse | null>(null);
+  const [cityLoading, setCityLoading] = useState(false);
 
-    Promise.resolve()
-      .then(() => {
-        if (active) setLiveLoading(true);
-        return pricesApi.getLatest(
-          {
-            city_id: effectivePrefs.cityId,
-            category_id: category,
-            q: search,
-          },
-          controller.signal
-        );
-      })
-      .then((rows) => {
-        if (!active) return;
-        setLivePrices(rows);
-        setLiveLoading(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setLivePrices([]);
-        setLiveLoading(false);
-      });
+  // Personal Inflation Basket state
+  const [baskets, setBaskets] = useState<BackendPersonalBasket[]>([]);
+  const [selectedBasketId, setSelectedBasketId] = useState<string>('');
+  const [basketIndex, setBasketIndex] = useState<BackendPersonalBasketIndexResponse | null>(null);
+  const [basketLoading, setBasketLoading] = useState(false);
+  const [basketName, setBasketName] = useState('My Monthly Staples Basket');
+  const [baselineDate, setBaselineDate] = useState('2026-11-12');
+  const [basketRows, setBasketRows] = useState<
+    { canonical_product_id: string; fixed_quantity: string; normalized_unit: 'kg' | 'L' | 'unit' }[]
+  >([
+    { canonical_product_id: 'wheat_flour', fixed_quantity: '10', normalized_unit: 'kg' },
+    { canonical_product_id: 'white_sugar', fixed_quantity: '5', normalized_unit: 'kg' },
+    { canonical_product_id: 'basmati_rice', fixed_quantity: '5', normalized_unit: 'kg' },
+  ]);
+  const [basketNotice, setBasketNotice] = useState<string | null>(null);
+  const [basketError, setBasketError] = useState<string | null>(null);
+  const [creatingBasket, setCreatingBasket] = useState(false);
 
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [demoMode, effectivePrefs.cityId, category, search]);
+  // Confirmed Spending & Insights state
+  const [spending, setSpending] = useState<BackendSpendingSummaryResponse | null>(null);
+  const [insights, setInsights] = useState<BackendInsightsResponse | null>(null);
+  const [spendingLoading, setSpendingLoading] = useState(false);
 
+  // Load Market Trends + Movers
   useEffect(() => {
     if (demoMode || tab !== 'trends') return;
     const controller = new AbortController();
     let active = true;
-
     Promise.resolve()
       .then(() => {
-        if (active) setHistoryLoading(true);
-        return pricesApi.getHistory(
-          {
-            city_id: effectivePrefs.cityId,
-            product_id: selectedCommodity,
-            price_kind: 'PBS_AVERAGE',
-          },
-          controller.signal
-        );
+        if (active) setTrendsLoading(true);
+        return Promise.all([
+          analyticsApi.getMarketTrends(
+            { city_id: effectivePrefs.cityId, product_id: selectedCommodity, price_kind: priceKind },
+            controller.signal
+          ),
+          analyticsApi.getMarketMovers(
+            { city_id: effectivePrefs.cityId, price_kind: priceKind, limit: 6 },
+            controller.signal
+          ),
+        ]);
       })
-      .then((rows) => {
+      .then(([tr, mv]) => {
         if (!active) return;
-        setLiveHistory(rows);
-        setHistoryLoading(false);
+        setTrends(tr);
+        setMovers(mv);
+        setTrendsLoading(false);
       })
       .catch(() => {
         if (!active) return;
-        setLiveHistory([]);
-        setHistoryLoading(false);
+        setTrendsLoading(false);
       });
-
     return () => {
       active = false;
       controller.abort();
     };
-  }, [demoMode, tab, effectivePrefs.cityId, selectedCommodity]);
+  }, [demoMode, tab, effectivePrefs.cityId, selectedCommodity, priceKind]);
 
-  const filteredDemoOfficial = useMemo(() => {
-    if (!demoMode) return [];
-    return DEMO_OFFICIAL_PRICES.filter((item) => {
-      if (
-        search &&
-        !item.commodity.toLowerCase().includes(search.toLowerCase())
-      ) {
-        return false;
+  // Load City Comparison
+  useEffect(() => {
+    if (demoMode || tab !== 'cities') return;
+    const controller = new AbortController();
+    let active = true;
+    Promise.resolve()
+      .then(() => {
+        if (active) setCityLoading(true);
+        return analyticsApi.compareCities(
+          {
+            product_id: selectedCommodity,
+            reference_city_id: effectivePrefs.cityId,
+            price_kind: priceKind,
+          },
+          controller.signal
+        );
+      })
+      .then((res) => {
+        if (!active) return;
+        setCityComp(res);
+        setCityLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setCityLoading(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [demoMode, tab, effectivePrefs.cityId, selectedCommodity, priceKind]);
+
+  // Load Personal Baskets
+  useEffect(() => {
+    if (demoMode || tab !== 'inflation') return;
+    const controller = new AbortController();
+    let active = true;
+    Promise.resolve()
+      .then(() => {
+        if (active) setBasketLoading(true);
+        return analyticsApi.listBaskets(controller.signal);
+      })
+      .then((list) => {
+        if (!active) return;
+        setBaskets(list);
+        const target = selectedBasketId || list[0]?.id || '';
+        if (target) {
+          setSelectedBasketId(target);
+          return analyticsApi.getBasketIndex(target, controller.signal);
+        }
+        return null;
+      })
+      .then((idx) => {
+        if (!active) return;
+        if (idx) setBasketIndex(idx);
+        setBasketLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setBasketLoading(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [demoMode, tab, selectedBasketId]);
+
+  // Load Confirmed Spending & Insights
+  useEffect(() => {
+    if (demoMode || tab !== 'spending') return;
+    const controller = new AbortController();
+    let active = true;
+    Promise.resolve()
+      .then(() => {
+        if (active) setSpendingLoading(true);
+        return Promise.all([
+          analyticsApi.getSpendingSummary(controller.signal),
+          analyticsApi.getInsights(controller.signal),
+        ]);
+      })
+      .then(([sp, ins]) => {
+        if (!active) return;
+        setSpending(sp);
+        setInsights(ins);
+        setSpendingLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setSpendingLoading(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [demoMode, tab]);
+
+  const handleCreateBasket = async () => {
+    setCreatingBasket(true);
+    setBasketError(null);
+    setBasketNotice(null);
+    try {
+      if (!document.cookie.includes('rashan360_csrf=')) {
+        await analyticsApi.listBaskets();
       }
-      if (category !== 'all' && item.category !== category) return false;
-      return true;
-    });
-  }, [demoMode, search, category]);
+      const created = await analyticsApi.createBasket({
+        name: basketName.trim() || 'My Personal Grocery Basket',
+        city_id: effectivePrefs.cityId,
+        baseline_date: baselineDate,
+        price_kind: priceKind,
+        items: basketRows,
+      });
+      setBaskets((prev) => [created, ...prev]);
+      setSelectedBasketId(created.id);
+      const idx = await analyticsApi.getBasketIndex(created.id);
+      setBasketIndex(idx);
+      setBasketNotice(`Saved immutable basket v1 "${created.name}".`);
+    } catch (err) {
+      setBasketError(err instanceof Error ? err.message : 'Unable to save personal basket.');
+    } finally {
+      setCreatingBasket(false);
+    }
+  };
 
-  const demoTrendSeries = useMemo(() => {
-    if (!demoMode) return [];
-    return DEMO_TREND_POINTS.filter((p) =>
-      selectedCommodity === 'white_sugar'
-        ? p.commodity === 'Sugar (White)'
-        : p.commodity === 'Wheat Flour Bag (10 kg)'
-    );
-  }, [demoMode, selectedCommodity]);
+  const trendChartData = (trends?.series ?? []).map((pt) => ({
+    date: pt.observation_date,
+    min: pt.pbs_minimum_pkr ? Number(pt.pbs_minimum_pkr) : null,
+    avg: pt.pbs_average_pkr ? Number(pt.pbs_average_pkr) : null,
+    max: pt.pbs_maximum_pkr ? Number(pt.pbs_maximum_pkr) : null,
+  }));
 
-  const liveChartData = useMemo(
-    () =>
-      liveHistory.map((pt) => ({
-        date: pt.observation_date,
-        avgPkr: Number(pt.amount_pkr),
-        unitPrice: pt.normalized_unit_price,
-        unit: pt.normalized_unit,
-      })),
-    [liveHistory]
-  );
+  const cityChartData = (cityComp?.cities ?? []).map((c) => ({
+    city: c.city_name,
+    price: Number(c.observed_price_pkr),
+  }));
 
-  const budgetCalc = calculateBudgetSummary(
-    effectivePrefs.monthlyBudgetPkr,
-    effectivePrefs.confirmedSpentPkr
-  );
+  const contribChartData = (basketIndex?.contributions ?? []).map((c) => ({
+    name: c.product_name,
+    change: Number(c.cost_change_pkr),
+  }));
+
+  const categoryChartData = (spending?.categories ?? []).map((c) => ({
+    name: c.category_name,
+    amount: Number(c.amount_pkr),
+  }));
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t.pages.pricesTitle}
-        subtitle={t.pages.pricesSubtitle}
-        actions={<CitySelector id="prices-city-selector" compact />}
+        subtitle="Authentic PBS market trends, cross-city comparisons, personal fixed-basket inflation, and confirmed household spending."
+        actions={
+          <div className="flex items-center gap-2">
+            <CitySelector compact />
+            <DataSourceBadge
+              sourceType={demoMode ? 'synthetic_demo' : 'pbs_surveyed_avg'}
+            />
+          </div>
+        }
       />
 
-      {/* Tabs */}
-      <div
-        role="tablist"
-        aria-label="PricePulse sections"
-        className="flex gap-1.5 overflow-x-auto pb-1"
-      >
+      {demoMode && (
+        <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-semibold">
+              <FlaskConical className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
+              <span>Demo Mode Active — Synthetic demonstration prices isolated from authentic PBS data</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDemoMode(false)}
+              className="rounded-lg bg-[#14532D] px-3 py-1.5 text-xs font-semibold text-white"
+            >
+              Switch to Authentic PBS Data
+            </button>
+          </div>
+          <p>
+            Sample synthetic items: {DEMO_OFFICIAL_PRICES.length} demo records · {DEMO_TREND_POINTS.length} trend points.
+          </p>
+        </section>
+      )}
+
+      {/* Navigation Tabs */}
+      <nav aria-label="PricePulse analytics tabs" className="flex flex-wrap gap-2">
         {(
           [
-            { id: 'official', label: 'Official Market Prices' },
-            { id: 'trends', label: 'Historical Trends' },
+            { id: 'trends', label: 'Market Trends' },
+            { id: 'cities', label: 'City Comparison' },
             { id: 'inflation', label: 'Personal Inflation' },
-            { id: 'spending', label: 'Household Spending' },
+            { id: 'spending', label: 'My Spending' },
           ] as const
         ).map((item) => (
           <button
             key={item.id}
             type="button"
-            role="tab"
-            aria-selected={tab === item.id}
             onClick={() => setTab(item.id)}
-            className={`min-h-11 shrink-0 rounded-xl px-4 py-2 text-xs font-semibold ${
+            aria-pressed={tab === item.id}
+            className={`min-h-11 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
               tab === item.id
                 ? 'bg-[#14532D] text-white'
-                : 'border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#0F172A]'
+                : 'border border-[#E2E8F0] bg-white text-[#475569] hover:text-[#0F172A]'
             }`}
           >
             {item.label}
           </button>
         ))}
-      </div>
+      </nav>
 
-      {/* Tab 1: Official Market Prices */}
-      {tab === 'official' && (
-        <section className="space-y-4">
-          <div className="grid gap-2.5 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:grid-cols-2">
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute start-3 top-3.5 h-4 w-4 text-[#64748B]"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                aria-label="Search commodities"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search commodity (e.g. Wheat Flour, Sugar)..."
-                className="min-h-11 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] py-2 ps-9 pe-3 text-sm"
-              />
-            </div>
-            <select
-              aria-label="Commodity category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="min-h-11 rounded-lg border border-[#E2E8F0] bg-white px-3 text-sm"
-            >
-              <option value="all">All categories</option>
-              <option value="flour_grains">Flour &amp; Grains</option>
-              <option value="rice">Rice</option>
-              <option value="pulses">Pulses</option>
-              <option value="oil_ghee">Cooking Oil &amp; Ghee</option>
-              <option value="sugar_sweeteners">Sugar &amp; Sweeteners</option>
-              <option value="dairy">Dairy</option>
-              <option value="eggs">Eggs</option>
-              <option value="vegetables">Vegetables</option>
-            </select>
-          </div>
-
-          <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-950">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" aria-hidden="true" />
-            <span>
-              PBS market prices represent surveyed weekly market averages and are not legally enforceable maximum retail prices. District notified maximums are currently unavailable (no verified public download feed).
-            </span>
-          </div>
-
-          {demoMode ? (
-            <div className="overflow-x-auto rounded-2xl border border-[#E2E8F0] bg-white">
-              <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Commodity</th>
-                    <th className="px-3 py-3 font-medium">Date</th>
-                    <th className="px-3 py-3 text-right font-medium">Min</th>
-                    <th className="px-3 py-3 text-right font-medium">Avg</th>
-                    <th className="px-3 py-3 text-right font-medium">Max</th>
-                    <th className="px-3 py-3 font-medium">Source</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
-                  {filteredDemoOfficial.map((row) => (
-                    <tr key={row.id}>
-                      <td className="px-4 py-3">
-                        <p className="font-semibold text-[#0F172A]">{row.commodity}</p>
-                        <p className="text-xs text-[#64748B]">{row.specification}</p>
-                      </td>
-                      <td className="px-3 py-3 tabular-nums text-[#64748B]">{row.publicationDate}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{formatPKR(row.minPkr)}</td>
-                      <td className="px-3 py-3 text-right font-semibold tabular-nums text-[#14532D]">{formatPKR(row.avgPkr)}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{formatPKR(row.maxPkr)}</td>
-                      <td className="px-3 py-3"><DataSourceBadge sourceType={row.sourceType} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : liveLoading ? (
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
-              <LoadingSkeleton lines={4} />
-            </div>
-          ) : livePrices.length === 0 ? (
-            <EmptyState
-              title="No Official PBS Observations Found for Selection"
-              description="No authentic PBS observations match this city and filter yet. Rashan360 never substitutes another city's prices or fabricates missing observations."
-              action={
-                <button
-                  type="button"
-                  onClick={() => setDemoMode(true)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-purple-200 bg-purple-50 px-4 py-2 text-xs font-semibold text-purple-900"
+      {/* TAB 1: MARKET TRENDS */}
+      {!demoMode && tab === 'trends' && (
+        <div className="space-y-5">
+          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-[#0F172A]">
+                  Historical PBS Market Trends
+                </h2>
+                <p className="text-xs text-[#64748B]">
+                  Actual stored PBS Weekly SPI observations — missing dates are never interpolated.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <select
+                  aria-label="Select commodity"
+                  value={selectedCommodity}
+                  onChange={(e) => setSelectedCommodity(e.target.value)}
+                  className="min-h-10 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs text-[#0F172A]"
                 >
-                  <FlaskConical className="h-4 w-4" aria-hidden="true" />
-                  Preview Synthetic Demo Prices
-                </button>
-              }
-            />
-          ) : (
-            <div className="overflow-x-auto rounded-2xl border border-[#E2E8F0] bg-white">
-              <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Commodity &amp; Package</th>
-                    <th className="px-3 py-3 font-medium">Date</th>
-                    <th className="px-3 py-3 text-right font-medium">Min</th>
-                    <th className="px-3 py-3 text-right font-medium">Avg</th>
-                    <th className="px-3 py-3 text-right font-medium">Max</th>
-                    <th className="px-3 py-3 text-right font-medium">Normalized</th>
-                    <th className="px-3 py-3 font-medium">Source</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
-                  {livePrices.map((row) => (
-                    <tr
-                      key={`${row.canonical_product_id}-${row.city_id}-${row.source_reference}`}
-                      className="hover:bg-[#F8FAFC]"
-                    >
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={() => setDetailRecord(row)}
-                          className="text-left font-semibold text-[#14532D] hover:underline"
-                        >
-                          {row.product_name}
-                        </button>
-                        <p className="text-xs text-[#64748B]">
-                          {row.original_package_quantity} {row.original_package_unit} · {row.city_name}
-                        </p>
-                      </td>
-                      <td className="px-3 py-3 tabular-nums text-[#64748B]">
-                        {row.observation_date}
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums">
-                        {row.min_pkr ? `PKR ${row.min_pkr}` : '—'}
-                      </td>
-                      <td className="px-3 py-3 text-right font-semibold tabular-nums text-[#14532D]">
-                        {row.avg_pkr ? `PKR ${row.avg_pkr}` : '—'}
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums">
-                        {row.max_pkr ? `PKR ${row.max_pkr}` : '—'}
-                      </td>
-                      <td className="px-3 py-3 text-right text-xs tabular-nums text-[#64748B]">
-                        {row.normalized_avg_unit_price
-                          ? `PKR ${Number(row.normalized_avg_unit_price).toFixed(2)}/${row.normalized_unit}`
-                          : '—'}
-                      </td>
-                      <td className="px-3 py-3">
-                        <DataSourceBadge sourceType="pbs_surveyed_avg" />
-                      </td>
-                    </tr>
+                  {PBS_COMMODITIES.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
                   ))}
-                </tbody>
-              </table>
+                </select>
+                <select
+                  aria-label="Select price observation type"
+                  value={priceKind}
+                  onChange={(e) =>
+                    setPriceKind(e.target.value as 'PBS_AVERAGE' | 'PBS_MINIMUM' | 'PBS_MAXIMUM')
+                  }
+                  className="min-h-10 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs text-[#0F172A]"
+                >
+                  <option value="PBS_AVERAGE">PBS Surveyed Average</option>
+                  <option value="PBS_MINIMUM">PBS Surveyed Minimum</option>
+                  <option value="PBS_MAXIMUM">PBS Surveyed Maximum</option>
+                </select>
+              </div>
             </div>
+
+            {trendsLoading ? (
+              <LoadingSkeleton lines={4} />
+            ) : trends && trends.series.length > 0 ? (
+              <>
+                <div className="grid gap-3 sm:grid-cols-3 text-xs">
+                  <div className="rounded-xl bg-[#F8FAFC] p-3">
+                    <p className="text-[#64748B]">Commodity & Unit</p>
+                    <p className="font-semibold text-[#0F172A]">
+                      {trends.product_name} (per {trends.normalized_unit})
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFC] p-3">
+                    <p className="text-[#64748B]">Observed Period Change</p>
+                    <p className="font-semibold text-[#0F172A]">
+                      {trends.period_change.available
+                        ? `PKR ${trends.period_change.absolute_change_pkr} (${trends.period_change.percentage_change_display}%)`
+                        : 'Unavailable'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFC] p-3">
+                    <p className="text-[#64748B]">Available Observation Dates</p>
+                    <p className="font-semibold text-[#0F172A]">
+                      {trends.available_dates.join(', ')}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="h-64 w-full" aria-label="Historical price line chart">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={trendChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                      <YAxis tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Legend />
+                      <Line type="monotone" dataKey="min" name="PBS Min (PKR)" stroke="#16A34A" strokeWidth={2} />
+                      <Line type="monotone" dataKey="avg" name="PBS Avg (PKR)" stroke="#14532D" strokeWidth={2.5} />
+                      <Line type="monotone" dataKey="max" name="PBS Max (PKR)" stroke="#D97706" strokeWidth={2} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+
+                {/* Accessible table alternative */}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                        <th className="py-2 pr-3">Observation Date</th>
+                        <th className="py-2 pr-3">PBS Min</th>
+                        <th className="py-2 pr-3">PBS Avg</th>
+                        <th className="py-2 pr-3">PBS Max</th>
+                        <th className="py-2">Source</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {trends.series.map((pt) => (
+                        <tr key={pt.observation_date} className="border-b border-slate-100">
+                          <td className="py-2 pr-3 font-medium text-[#0F172A]">{pt.observation_date}</td>
+                          <td className="py-2 pr-3">{pt.pbs_minimum_pkr ? `PKR ${pt.pbs_minimum_pkr}` : '—'}</td>
+                          <td className="py-2 pr-3 font-semibold">{pt.pbs_average_pkr ? `PKR ${pt.pbs_average_pkr}` : '—'}</td>
+                          <td className="py-2 pr-3">{pt.pbs_maximum_pkr ? `PKR ${pt.pbs_maximum_pkr}` : '—'}</td>
+                          <td className="py-2 text-[#64748B]">{pt.source_reference || 'PBS SPI'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <p className="flex items-start gap-1.5 text-[11px] text-[#64748B]">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{trends.methodology_note}</span>
+                </p>
+              </>
+            ) : (
+              <EmptyState
+                title="No historical observations for this selection"
+                description="Try selecting another PBS staple commodity or verified city."
+              />
+            )}
+          </section>
+
+          {/* Market Movers */}
+          {movers && movers.comparable_count > 0 && (
+            <section className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 space-y-2.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#DC2626]">
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  <span>Largest Price Increases ({movers.baseline_date} → {movers.current_date})</span>
+                </div>
+                {movers.increases.length === 0 ? (
+                  <p className="text-xs text-[#64748B]">No comparable increases observed in this period.</p>
+                ) : (
+                  movers.increases.map((m) => (
+                    <div key={m.product_id} className="flex items-center justify-between text-xs border-b border-slate-100 pb-1.5">
+                      <span className="font-medium text-[#0F172A]">{m.product_name}</span>
+                      <span className="font-semibold text-[#DC2626]">
+                        PKR {m.previous_price_pkr} → {m.current_price_pkr} (+{m.percentage_change_display}%)
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 space-y-2.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#16A34A]">
+                  <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
+                  <span>Largest Price Decreases ({movers.baseline_date} → {movers.current_date})</span>
+                </div>
+                {movers.decreases.length === 0 ? (
+                  <p className="text-xs text-[#64748B]">No comparable decreases observed in this period.</p>
+                ) : (
+                  movers.decreases.map((m) => (
+                    <div key={m.product_id} className="flex items-center justify-between text-xs border-b border-slate-100 pb-1.5">
+                      <span className="font-medium text-[#0F172A]">{m.product_name}</span>
+                      <span className="font-semibold text-[#16A34A]">
+                        PKR {m.previous_price_pkr} → {m.current_price_pkr} ({m.percentage_change_display}%)
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
           )}
-        </section>
+        </div>
       )}
 
-      {/* Tab 2: Historical Trends */}
-      {tab === 'trends' && (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4">
-            <h2 className="text-sm font-semibold text-[#0F172A]">
-              {demoMode
-                ? 'Synthetic 4-Week Price Trend (DEMO DATA)'
-                : `Authentic PBS Weekly Trend (${effectivePrefs.cityId})`}
-            </h2>
+      {/* TAB 2: CITY COMPARISON */}
+      {!demoMode && tab === 'cities' && (
+        <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-[#0F172A]">
+                Cross-City PBS Price Comparison
+              </h2>
+              <p className="text-xs text-[#64748B]">
+                Compares identical commodity, unit, observation date, and price kind across verified PBS cities.
+              </p>
+            </div>
             <select
-              aria-label="Select commodity for trend chart"
+              aria-label="Compare commodity across cities"
               value={selectedCommodity}
               onChange={(e) => setSelectedCommodity(e.target.value)}
-              className="min-h-11 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-medium"
+              className="min-h-10 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs text-[#0F172A]"
             >
-              <option value="wheat_flour">Wheat Flour (20 kg Bag)</option>
-              <option value="white_sugar">White Sugar (1 kg)</option>
-              <option value="fresh_milk">Fresh Milk (1 L)</option>
-              <option value="eggs">Eggs (1 Dozen)</option>
-              <option value="tomatoes">Tomatoes (1 kg)</option>
-              <option value="onions">Onions (1 kg)</option>
+              {PBS_COMMODITIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
             </select>
           </div>
 
-          {demoMode ? (
-            <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5">
-              <div className="h-64 w-full" aria-label="Historical price trend chart">
+          {cityLoading ? (
+            <LoadingSkeleton lines={4} />
+          ) : cityComp && cityComp.cities.length > 0 ? (
+            <>
+              <div className="h-64 w-full" aria-label="Cross-city price comparison bar chart">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={demoTrendSeries}>
+                  <BarChart data={cityChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                    <XAxis dataKey="week" stroke="#64748B" fontSize={12} />
-                    <YAxis stroke="#64748B" fontSize={12} />
+                    <XAxis dataKey="city" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip />
-                    <Line
-                      type="monotone"
-                      dataKey="avgPkr"
-                      name="Synthetic Avg (PKR)"
-                      stroke="#14532D"
-                      strokeWidth={2.5}
-                      dot={{ r: 4, fill: '#16A34A' }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          ) : historyLoading ? (
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
-              <LoadingSkeleton lines={4} />
-            </div>
-          ) : liveChartData.length < 2 ? (
-            <EmptyState
-              title="Insufficient Historical Observations"
-              description="At least two compatible PBS publication dates are required to plot a historical trend without fabricating or interpolating missing weeks."
-            />
-          ) : (
-            <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5">
-              <div className="h-64 w-full" aria-label="Historical PBS price trend chart">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={liveChartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                    <XAxis dataKey="date" stroke="#64748B" fontSize={12} />
-                    <YAxis stroke="#64748B" fontSize={12} />
-                    <Tooltip />
-                    <Line
-                      type="monotone"
-                      dataKey="avgPkr"
-                      name="PBS Surveyed Avg (PKR)"
-                      stroke="#14532D"
-                      strokeWidth={2.5}
-                      dot={{ r: 4, fill: '#16A34A' }}
-                    />
-                  </LineChart>
+                    <Bar dataKey="price" name={`Observed Price (PKR/${cityComp.normalized_unit})`} fill="#14532D" radius={[4, 4, 0, 0]} />
+                  </BarChart>
                 </ResponsiveContainer>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]">
+              <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F8FAFC] text-[#64748B]">
-                    <tr>
-                      <th className="px-3 py-2 font-medium">Observation Date</th>
-                      <th className="px-3 py-2 text-right font-medium">PBS Avg (PKR)</th>
-                      <th className="px-3 py-2 text-right font-medium">Normalized Unit Price</th>
+                  <thead>
+                    <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                      <th className="py-2 pr-3">City</th>
+                      <th className="py-2 pr-3">Observed Price</th>
+                      <th className="py-2 pr-3">Diff vs {cityComp.reference_city_name}</th>
+                      <th className="py-2">Observation Date</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
-                    {liveChartData.map((pt) => (
-                      <tr key={pt.date}>
-                        <td className="px-3 py-2 tabular-nums">{pt.date}</td>
-                        <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                          PKR {pt.avgPkr.toFixed(2)}
+                  <tbody>
+                    {cityComp.cities.map((c) => (
+                      <tr key={c.city_id} className="border-b border-slate-100">
+                        <td className="py-2 pr-3 font-medium text-[#0F172A]">
+                          {c.city_name} {c.is_reference_city ? '(Selected)' : ''}
                         </td>
-                        <td className="px-3 py-2 text-right tabular-nums text-[#64748B]">
-                          PKR {Number(pt.unitPrice).toFixed(2)}/{pt.unit}
+                        <td className="py-2 pr-3 font-semibold">
+                          PKR {c.observed_price_pkr}/{c.normalized_unit}
                         </td>
+                        <td className="py-2 pr-3">
+                          {c.difference_from_reference_pkr
+                            ? `PKR ${c.difference_from_reference_pkr} (${c.difference_from_reference_pct}%)`
+                            : '—'}
+                        </td>
+                        <td className="py-2 text-[#64748B]">{c.observation_date}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </div>
+
+              <p className="text-[11px] text-[#64748B]">{cityComp.note}</p>
+            </>
+          ) : (
+            <EmptyState
+              title="No cross-city comparison data available"
+              description="Select a verified PBS staple commodity to compare cities."
+            />
           )}
         </section>
       )}
 
-      {/* Tab 3: Personal Inflation */}
-      {tab === 'inflation' && (
-        <EmptyState
-          title="Consistent-Basket Personal Inflation (Phase 11)"
-          description="Personal household inflation requires at least two confirmed receipt cycles for the same core basket so changes reflect real price movement rather than basket shifts."
-        />
+      {/* TAB 3: PERSONAL INFLATION */}
+      {!demoMode && tab === 'inflation' && (
+        <div className="space-y-5">
+          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-[#0F172A]">
+                  Personal Fixed-Quantity Grocery Basket
+                </h2>
+                <p className="text-xs text-[#64748B]">
+                  Measures personal grocery basket inflation for your fixed items — NOT official Pakistan CPI.
+                </p>
+              </div>
+              {baskets.length > 0 && (
+                <select
+                  aria-label="Select saved personal basket"
+                  value={selectedBasketId}
+                  onChange={(e) => setSelectedBasketId(e.target.value)}
+                  className="min-h-10 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs"
+                >
+                  {baskets.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name} (v{b.active_version?.version_number ?? 1})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-xs font-medium text-[#334155]">
+                Basket Name
+                <input
+                  type="text"
+                  value={basketName}
+                  onChange={(e) => setBasketName(e.target.value)}
+                  className="mt-1 block w-full min-h-10 rounded-lg border border-[#E2E8F0] px-3 text-xs"
+                />
+              </label>
+              <label className="text-xs font-medium text-[#334155]">
+                Baseline Observation Date (PBS Weekly SPI)
+                <select
+                  value={baselineDate}
+                  onChange={(e) => setBaselineDate(e.target.value)}
+                  className="mt-1 block w-full min-h-10 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs"
+                >
+                  <option value="2026-11-12">2026-11-12 (Week 1)</option>
+                  <option value="2026-11-19">2026-11-19 (Week 2)</option>
+                  <option value="2026-11-26">2026-11-26 (Week 3)</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="space-y-2">
+              {basketRows.map((row, idx) => (
+                <div key={`${row.canonical_product_id}-${idx}`} className="flex flex-wrap gap-2 items-center">
+                  <select
+                    aria-label={`Basket product ${idx + 1}`}
+                    value={row.canonical_product_id}
+                    onChange={(e) => {
+                      const prod = PBS_COMMODITIES.find((c) => c.id === e.target.value);
+                      setBasketRows((prev) =>
+                        prev.map((r, i) =>
+                          i === idx
+                            ? {
+                                ...r,
+                                canonical_product_id: e.target.value,
+                                normalized_unit: prod?.unit ?? 'kg',
+                              }
+                            : r
+                        )
+                      );
+                    }}
+                    className="min-h-10 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs"
+                  >
+                    {PBS_COMMODITIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label} ({c.unit})
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    aria-label={`Quantity ${idx + 1}`}
+                    type="number"
+                    min="0.25"
+                    step="0.25"
+                    value={row.fixed_quantity}
+                    onChange={(e) =>
+                      setBasketRows((prev) =>
+                        prev.map((r, i) => (i === idx ? { ...r, fixed_quantity: e.target.value } : r))
+                      )
+                    }
+                    className="w-24 min-h-10 rounded-lg border border-[#E2E8F0] px-2.5 text-xs"
+                  />
+                  <span className="text-xs text-[#64748B]">{row.normalized_unit}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setBasketRows((prev) => [
+                    ...prev,
+                    { canonical_product_id: 'cooking_oil', fixed_quantity: '3', normalized_unit: 'L' },
+                  ])
+                }
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A]"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Add Item
+              </button>
+              <button
+                type="button"
+                disabled={creatingBasket}
+                onClick={handleCreateBasket}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#14532D] px-4 text-xs font-semibold text-white disabled:opacity-50"
+              >
+                <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+                {creatingBasket ? 'Saving…' : 'Confirm & Calculate Personal Inflation'}
+              </button>
+            </div>
+
+            {basketNotice && (
+              <p role="status" className="rounded-lg bg-[#DCFCE7] px-3 py-2 text-xs font-medium text-[#14532D]">
+                {basketNotice}
+              </p>
+            )}
+            {basketError && (
+              <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-[#DC2626]">
+                {basketError}
+              </p>
+            )}
+          </section>
+
+          {basketLoading ? (
+            <LoadingSkeleton lines={4} />
+          ) : basketIndex ? (
+            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-[#0F172A]">
+                  {basketIndex.basket_name} — v{basketIndex.version_number} ({basketIndex.baseline_date} → {basketIndex.current_date})
+                </h3>
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-[#334155]">
+                  Coverage: {basketIndex.coverage.matched_item_count}/{basketIndex.coverage.total_item_count} ({basketIndex.coverage.coverage_pct}%)
+                </span>
+              </div>
+
+              {!basketIndex.coverage.is_complete_coverage && (
+                <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
+                  <div>
+                    <p className="font-semibold">Incomplete Comparable Coverage — Full Basket Inflation Unavailable</p>
+                    <p>
+                      Matched {basketIndex.coverage.matched_item_count} of {basketIndex.coverage.total_item_count} items.
+                      {basketIndex.matched_subset
+                        ? ` Matched-subset indicator only: ${basketIndex.matched_subset.matched_subset_inflation_display}% (NOT full basket inflation).`
+                        : ''}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {basketIndex.full_basket.available && (
+                <div className="grid gap-3 sm:grid-cols-4 text-xs">
+                  <div className="rounded-xl bg-[#F8FAFC] p-3">
+                    <p className="text-[#64748B]">Baseline Basket Cost</p>
+                    <p className="font-semibold text-[#0F172A]">PKR {basketIndex.full_basket.baseline_basket_pkr}</p>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFC] p-3">
+                    <p className="text-[#64748B]">Current Basket Cost</p>
+                    <p className="font-semibold text-[#0F172A]">PKR {basketIndex.full_basket.current_basket_pkr}</p>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFC] p-3">
+                    <p className="text-[#64748B]">Personal Basket Inflation</p>
+                    <p className="font-semibold text-[#14532D]">
+                      {basketIndex.full_basket.personal_inflation_display}% (PKR {basketIndex.full_basket.additional_funds_required_pkr})
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFC] p-3">
+                    <p className="text-[#64748B]">Purchasing Power vs Baseline</p>
+                    <p className="font-semibold text-[#0F172A]">
+                      {basketIndex.full_basket.purchasing_power?.purchasing_power_display}% (Loss: {basketIndex.full_basket.purchasing_power?.purchasing_power_loss_display}%)
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {contribChartData.length > 0 && (
+                <div className="h-56 w-full" aria-label="Item inflation contributions chart">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={contribChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                      <YAxis tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Bar dataKey="change" name="Cost Change (PKR)" fill="#16A34A" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+
+              <p className="text-[11px] text-[#64748B]">{basketIndex.methodology_disclaimer}</p>
+            </section>
+          ) : null}
+        </div>
       )}
 
-      {/* Tab 4: Household Spending */}
-      {tab === 'spending' && (
-        <section className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5">
-          <h2 className="text-base font-semibold text-[#0F172A]">
-            Household Spending Overview
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl bg-[#F8FAFC] p-3.5">
-              <p className="text-xs text-[#64748B]">Monthly Budget</p>
-              <p className="mt-1 text-lg font-bold tabular-nums text-[#0F172A]">
-                {formatPKR(budgetCalc.totalBudgetPkr)}
-              </p>
-            </div>
-            <div className="rounded-xl bg-[#F8FAFC] p-3.5">
-              <p className="text-xs text-[#64748B]">Confirmed Expenditure</p>
-              <p className="mt-1 text-lg font-bold tabular-nums text-[#0F172A]">
-                {formatPKR(budgetCalc.spentPkr)}
-              </p>
-            </div>
-            <div className="rounded-xl bg-[#F8FAFC] p-3.5">
-              <p className="text-xs text-[#64748B]">Remaining Budget</p>
-              <p className="mt-1 text-lg font-bold tabular-nums text-[#14532D]">
-                {formatPKR(budgetCalc.remainingPkr)}
-              </p>
-            </div>
-          </div>
-          <BudgetProgress
-            percentUsed={budgetCalc.percentUsed}
-            isOverspent={budgetCalc.isOverspent}
-          />
-          <p className="text-xs text-[#64748B]">
-            Category breakdown and confirmed shopping history will populate automatically once receipt audits are persisted in Phases 8 and 11.
-          </p>
-        </section>
-      )}
+      {/* TAB 4: MY SPENDING */}
+      {!demoMode && tab === 'spending' && (
+        <div className="space-y-5">
+          {spendingLoading ? (
+            <LoadingSkeleton lines={4} />
+          ) : spending ? (
+            <>
+              <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+                <div className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4 text-[#14532D]" aria-hidden="true" />
+                  <h2 className="text-sm font-semibold text-[#0F172A]">
+                    Confirmed Household Spending & Budget Utilization
+                  </h2>
+                </div>
 
-      <GovernmentPriceDetail
-        record={detailRecord}
-        onClose={() => setDetailRecord(null)}
-      />
+                <div className="grid gap-3 sm:grid-cols-4 text-xs">
+                  <div className="rounded-xl bg-[#F8FAFC] p-3">
+                    <p className="text-[#64748B]">Confirmed Purchases</p>
+                    <p className="font-semibold text-[#0F172A]">
+                      PKR {spending.spending.recorded_confirmed_purchases_pkr} ({spending.spending.confirmed_purchase_count})
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFC] p-3">
+                    <p className="text-[#64748B]">Unallocated Opening Spending</p>
+                    <p className="font-semibold text-[#0F172A]">
+                      PKR {spending.spending.unallocated_historical_spending_pkr}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFC] p-3">
+                    <p className="text-[#64748B]">Total Accounted Spending</p>
+                    <p className="font-semibold text-[#14532D]">
+                      PKR {spending.spending.total_accounted_spending_pkr}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFC] p-3">
+                    <p className="text-[#64748B]">Budget Utilization</p>
+                    <p className="font-semibold text-[#0F172A]">
+                      {spending.budget_utilization?.utilization_pct
+                        ? `${spending.budget_utilization.utilization_pct}%`
+                        : 'Unavailable'}
+                    </p>
+                  </div>
+                </div>
+
+                {spending.budget_utilization && (
+                  <div className="grid gap-3 sm:grid-cols-3 text-xs">
+                    <div className="rounded-xl border border-slate-100 p-3">
+                      <p className="text-[#64748B]">Actual Remaining Budget</p>
+                      <p className="font-semibold text-[#0F172A]">
+                        PKR {spending.budget_utilization.actual_remaining_budget_pkr}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-100 p-3">
+                      <p className="text-[#64748B]">Protected Reserve</p>
+                      <p className="font-semibold text-[#0F172A]">
+                        PKR {spending.budget_utilization.protected_reserve_pkr}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-100 p-3">
+                      <p className="text-[#64748B]">Projected Remaining Shopping</p>
+                      <p className="font-semibold text-[#0F172A]">
+                        {spending.future_projection?.estimated_remaining_shopping_cost_pkr
+                          ? `PKR ${spending.future_projection.estimated_remaining_shopping_cost_pkr}`
+                          : 'No approved plan'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {categoryChartData.length > 0 && (
+                  <div className="h-56 w-full" aria-label="Confirmed spending by category chart">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={categoryChartData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                        <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                        <YAxis tick={{ fontSize: 11 }} />
+                        <Tooltip />
+                        <Bar dataKey="amount" name="Confirmed Spending (PKR)" fill="#14532D" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+
+                <p className="text-[11px] text-[#64748B]">
+                  {spending.spending.opening_spending_disclosure ||
+                    'Only confirmed purchases are counted. Unconfirmed receipts and unpurchased plans are never counted as spent.'}
+                </p>
+              </section>
+
+              <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-2 text-xs">
+                <h3 className="font-semibold text-[#0F172A]">HaqCheck Receipt Intelligence Summary</h3>
+                <p className="text-[#475569]">
+                  Confirmed Receipts: <strong>{spending.receipt_intelligence.confirmed_receipt_count}</strong> ·
+                  Audited: <strong>{spending.receipt_intelligence.audited_receipt_count}</strong> ·
+                  Arithmetic Discrepancies: <strong>PKR {spending.receipt_intelligence.arithmetic_discrepancy_pkr}</strong> ·
+                  Shelf-Price Discrepancies: <strong>PKR {spending.receipt_intelligence.shelf_price_discrepancy_pkr}</strong>
+                </p>
+                <p className="text-[11px] text-[#64748B]">{spending.receipt_intelligence.note}</p>
+              </section>
+
+              {insights && insights.insights.length > 0 && (
+                <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-2 text-xs">
+                  <h3 className="font-semibold text-[#0F172A]">Deterministic Household Insights</h3>
+                  <ul className="space-y-1.5 text-[#334155]">
+                    {insights.insights.map((ins, idx) => (
+                      <li key={`${ins.category}-${idx}`}>• {ins.message}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </>
+          ) : (
+            <EmptyState
+              title="No confirmed spending analytics available yet"
+              description="Configure a budget cycle or confirm purchases to see reconciled spending analytics."
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }

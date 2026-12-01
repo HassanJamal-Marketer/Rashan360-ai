@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.adaptive import router as adaptive_router
+from app.api.v1.analytics import router as analytics_router
 from app.api.v1.assistant import router as assistant_router
 from app.api.v1.catalog import router as catalog_router
 from app.api.v1.compare import router as compare_router
@@ -17,6 +18,7 @@ from app.api.v1.system import router as system_router
 api_v1_router = APIRouter(prefix="/api/v1")
 api_v1_router.include_router(system_router)
 api_v1_router.include_router(adaptive_router)
+api_v1_router.include_router(analytics_router)
 api_v1_router.include_router(assistant_router)
 api_v1_router.include_router(catalog_router)
 api_v1_router.include_router(compare_router)

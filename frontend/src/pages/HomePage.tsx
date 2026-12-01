@@ -25,6 +25,7 @@ import {
 import { useAppState } from '../context/AppStateContext';
 import { AdaptiveReviewPanel } from '../features/adaptive/AdaptiveReviewPanel';
 import { SourceFreshnessIndicator } from '../features/compare/RetailCards';
+import { HomeAnalyticsStrip } from '../features/pricepulse/HomeAnalyticsStrip';
 import {
   api,
   type BackendPlannerStateOut,
@@ -166,6 +167,8 @@ export function HomePage() {
       />
 
       {!demoMode && <AdaptiveReviewPanel compact />}
+
+      {!demoMode && <HomeAnalyticsStrip />}
 
       {!demoMode && plannerState?.active_plan && (
         <section className="rounded-2xl border border-green-200 bg-[#DCFCE7]/40 p-4 text-xs">

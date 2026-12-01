@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from app.tools.adaptive_tools import build_adaptive_tools
+from app.tools.analytics_tools import build_analytics_tools
 from app.tools.context import ToolExecutionContext
 from app.tools.haqcheck_tools import build_haqcheck_tools
 from app.tools.household_tools import build_household_tools
@@ -81,11 +82,24 @@ TOOL_GROUP_CATALOG: list[dict[str, Any]] = [
             "prepare_revision_approval",
         ],
     },
+    {
+        "group": "pricepulse_analytics",
+        "classification": "READ_ONLY / CALCULATE",
+        "tools": [
+            "get_market_price_trends",
+            "get_market_movers",
+            "compare_city_prices",
+            "get_personal_basket_index",
+            "get_household_spending_summary",
+            "get_purchasing_power_analysis",
+            "get_household_analytics_insights",
+        ],
+    },
 ]
 
 
 def build_all_agent_tools(ctx: ToolExecutionContext) -> list[Callable[..., dict[str, Any]]]:
-    """Assemble all 26 session-bound, typed ADK tool functions."""
+    """Assemble all 33 session-bound, typed ADK tool functions."""
     return [
         *build_household_tools(ctx),
         *build_market_tools(ctx),
@@ -94,4 +108,5 @@ def build_all_agent_tools(ctx: ToolExecutionContext) -> list[Callable[..., dict[
         *build_haqcheck_tools(ctx),
         *build_plan_tools(ctx),
         *build_adaptive_tools(ctx),
+        *build_analytics_tools(ctx),
     ]
