@@ -18,8 +18,8 @@ export function CitySelector({
   const handleChange = onChange ?? setCity;
 
   return (
-    <div className="inline-flex items-center gap-1.5">
-      <MapPin className="h-4 w-4 shrink-0 text-[#14532D]" aria-hidden="true" />
+    <div className="inline-flex min-w-0 items-center gap-1 sm:gap-1.5">
+      <MapPin className="hidden h-4 w-4 shrink-0 text-[#14532D] sm:block" aria-hidden="true" />
       <label htmlFor={id} className="sr-only">
         {t.common.city}
       </label>
@@ -27,8 +27,8 @@ export function CitySelector({
         id={id}
         value={current}
         onChange={(e) => handleChange(e.target.value)}
-        className={`min-h-11 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-medium text-[#0F172A] focus:border-[#16A34A] focus:outline-none sm:text-sm ${
-          compact ? 'max-w-32' : 'w-full'
+        className={`min-h-11 min-w-0 rounded-lg border border-[#E2E8F0] bg-white px-2 text-xs font-medium text-[#0F172A] focus:border-[#16A34A] focus:outline-none sm:px-2.5 sm:text-sm ${
+          compact ? 'w-24 sm:w-32' : 'w-full'
         }`}
       >
         {PROVISIONAL_CITIES.map((city) => (
@@ -55,7 +55,7 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
         onClick={() => toggle(language === 'en' ? 'ur' : 'en')}
         aria-label={t.common.language}
         data-testid="language-toggle"
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50"
+        className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 sm:gap-1.5 sm:px-2.5"
       >
         <Globe className="h-4 w-4 text-[#14532D]" aria-hidden="true" />
         <span>{language === 'en' ? 'اردو' : 'EN'}</span>

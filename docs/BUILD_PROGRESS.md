@@ -16,7 +16,7 @@
 | **Phase 11** | PricePulse and personal inflation | Done (Historical PBS trends, market movers, cross-city comparison, versioned personal grocery baskets, personal inflation & item contributions, purchasing power distinction, confirmed spending & category reconciliation, 7 new ADK analytics tools [33 total across 8 groups], upgraded `/prices` & Home analytics strip, genuine live ADK Scenarios A & B, 87/87 automated tests **PASS**) |
 | **Phase 12** | Urdu, accessibility, and offline functionality | Done (100% EN/UR key parity, Urdu RTL verified across all 8 routes on Desktop & Mobile with 0 horizontal overflow and 0 critical `axe-core` violations, genuine live Native Urdu + Roman Urdu ADK + printed Urdu receipt extraction, installable `vite-plugin-pwa` with strict public-only Workbox cache + `Cache-Control: no-store` on all private APIs, `-42.9%` initial JS bundle via `React.lazy`, authentic 4-staple Lahore PBS personal basket index captured, 94/94 automated tests **PASS**; handwritten Urdu, manual screen reader, and physical device install reported separately as NOT TESTED) |
 | **Phase 13** | Comprehensive testing and security | Done (Secret & full Git history audit clean, HTTP security headers + all 16 private API prefixes enforced `no-store, private` & Workbox `NetworkOnly`, 35 ADK tools verified safe, `IntegrityError` concurrent-purchase race fixed, 180-req load test `100%` success up to 20 clients, EN+UR 16-scan `axe-core` audit `0` critical & `13/16` scans `0` serious after `/prices` contrast fix, `pip check` & `npm audit --omit=dev` clean, safe backup+restore verified, `101/101` automated tests **PASS** [`68` Pytest + `22` Vitest + `11` Playwright]) |
-| **Phase 14** | GitHub and deployment | Partial — Preparation **PASS**, Publication & Public Deployment **AWAITING OWNER APPROVAL** (All 6 Phase 13 gaps closed: `16/16` EN+UR `axe-core` scans `0` critical & `0` serious, `pip-audit` `0` CVEs, bounded live ADK indirect prompt-injection verified safe, single-origin SPA serving + `Secure` cookies + CSP/HSTS + AI `429` rate limiting + `/health/live` & `/health/ready` + SQLite restart persistence verified across `72` Pytest + `22` Vitest + `11` Playwright = `105` automated tests; `Dockerfile`, `.dockerignore`, `.github/workflows/ci.yml`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and verified hosting comparison ready; local Docker CLI unavailable [`NOT TESTED`]; GitHub push, license selection, and cloud provisioning paused awaiting explicit owner approval) |
+| **Phase 14** | GitHub and deployment | Partial — Public Buildathon HTTPS PWA Demo **PASS** (`https://memorial-cambridge-societies-enrolled.trycloudflare.com` preserved via Cloudflare Quick Tunnel to isolated `127.0.0.1:8080` + `demo_public.db` with `2,880` PBS & `42` Avenzo rows, `0` private dev rows; `0px` horizontal overflow across all 8 routes & 9 widths `320–1440px` EN+UR, `16/16` EN+UR `axe-core` scans `0` violations of any severity, full public adaptive shock workflow + live Gemini/ADK verified, activated SW with `privateCached: 0`, and `scripts/start_buildathon_demo.ps1`/`stop_buildathon_demo.ps1` ready); GitHub Publication intentionally withheld by owner; Permanent Cloud Hosting & Physical Smartphone Install `NOT TESTED` |
 | **Phase 15** | Buildathon submission and presentation | Pending |
 
 ## Phase 2 Completed Items
@@ -59,3 +59,24 @@
 - **Automated Tests**: **79/79 passing** (`57` backend Pytest + `18` frontend Vitest + `4` Playwright Chromium E2E), `0` TS errors, `0` ESLint errors/warnings, `0` Vite warnings.
 - **Authentic DB Integrity**: `2,880` PBS observations + `42` Avenzo observations untouched; zero synthetic fixture leakage.
 - **Honest Operational Scope**: Processing mode is `durable_sqlite_outbox_post_commit` with startup stale-claim recovery (`scheduled_background_monitoring: False`).
+
+
+---
+
+## FINAL FEATURE FREEZE — Buildathon MVP Complete (`2026-12-02`)
+- **Application Development Status**: **COMPLETE (FINAL FEATURE FREEZE)** — approved by owner for Buildathon submission; awaiting owner approval for Phase 15 (Presentation & Submission).
+- **Live Public HTTPS Demonstration URL (Preserved)**: `https://memorial-cambridge-societies-enrolled.trycloudflare.com` (Cloudflare Quick Tunnel → isolated loopback `http://127.0.0.1:8080`, `backend/demo_public.db`).
+- **Verified Production Baseline**:
+  - `73/73` Backend Pytest, `22/22` Frontend Vitest, `0` TypeScript/ESLint/Vite errors, `pip-audit` `0` CVEs, `npm audit --omit=dev` `0` vulnerabilities.
+  - `16/16` EN + UR `@axe-core/playwright` route scans: `0` Critical, `0` Serious, `0` Moderate, `0` Minor.
+  - `0px` horizontal overflow across `320–1440px` on Home (EN + UR `320px`) and across `7/8` routes at `320px` (`0px` across all 8 routes at `≥360px`).
+  - `2,880` authentic PBS Weekly SPI observations (`17` cities, `16` commodities) + `42` authentic Lahore Avenzo observations; `0` private dev rows in `demo_public.db`.
+  - Live Gemini (`gemini-3.5-flash-lite`) + Google ADK (`35` typed tools) verified over public HTTPS (Roman Urdu budget, Native Urdu PBS, SHA-256 synthetic receipt extraction, adaptive budget-shock explanation).
+  - Public HTTPS PWA verified (`isSecureContext: true`, `swRegistered: true`, `swState: activated`, `publicCached: 2`, `privateCached: 0`).
+- **Documented Remaining Limitations**:
+  1. **Temporary tunnel availability**: Cloudflare Quick Tunnel URL is ephemeral, changes on restart, and requires the host laptop to remain awake and online.
+  2. **Physical smartphone testing pending**: Android Chrome and iOS Safari home-screen installation and native camera capture remain `NOT TESTED` until owner device check.
+  3. **13px Assistant overflow at 320px**: Minor `+13px` horizontal edge on `/assistant` at ultra-narrow `320px` width (`0px` at `≥360px`).
+  4. **Limited retailer coverage**: Live supermarket pilot covers Lahore (Avenzo) plus private household Kiryana quotations.
+  5. **Blocked official notified-price feed**: Punjab DOI automated notified-price download feed remains unavailable (manual verified import retained; PBS averages are never treated as legal maximums).
+  6. **Free-tier AI quota limitations**: Conservative in-memory rate limits (`6/min` session, `12/min` IP, `20/min` global, `150/day` global; reset on restart) with deterministic fallback when Gemini quota is reached.

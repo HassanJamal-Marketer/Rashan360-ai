@@ -416,12 +416,12 @@ export function AssistantPage() {
                 disabled={sending}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={t.home.quickAiPlaceholder}
-                className="min-h-11 flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 text-sm focus:border-[#16A34A] focus:bg-white focus:outline-none"
+                className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm focus:border-[#16A34A] focus:bg-white focus:outline-none sm:px-3.5"
               />
               <button
                 type="submit"
                 disabled={sending || !input.trim()}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#14532D] px-4 text-sm font-medium text-white hover:bg-[#166534] disabled:opacity-50"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#14532D] px-3.5 text-sm font-medium text-white hover:bg-[#166534] disabled:opacity-50 sm:px-4"
               >
                 {sending ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

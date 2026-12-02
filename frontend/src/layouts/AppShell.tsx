@@ -202,20 +202,20 @@ export function AppShell() {
         <OfflineAndPwaBanner />
 
         <header className="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white">
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-            <div className="flex items-center gap-2 lg:hidden">
-              <Link to="/" aria-label="Rashan360 AI Home">
+          <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 sm:flex-nowrap sm:gap-2 sm:px-6 sm:py-0">
+            <div className="flex min-w-0 items-center gap-1.5 lg:hidden">
+              <Link to="/" aria-label="Rashan360 AI Home" className="shrink-0">
                 <Brand compact />
               </Link>
             </div>
 
             <div className="hidden items-center gap-2 lg:flex">
-              <p className="text-xs font-medium text-[#64748B]">
+              <p className="text-xs font-medium text-[#475569]">
                 {t.brandTagline}
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
               <CitySelector id="header-city-selector" compact />
               <LanguageSelector compact />
               <Link
