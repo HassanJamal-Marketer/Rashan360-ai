@@ -331,7 +331,6 @@ export function SettingsPage() {
           About Rashan360 AI
         </h2>
         <p>
-          <strong className="text-[#0F172A]">Team:</strong> Agents of Change ·{' '}
           <strong className="text-[#0F172A]">Backend Version:</strong>{' '}
           <span data-testid="about-backend-version">
             {backend.version
@@ -340,7 +339,7 @@ export function SettingsPage() {
           </span>
         </p>
         <p>
-          Rashan360 AI is an adaptive household grocery affordability and consumer protection agent built for Pakistani households. Official PBS feeds, Lahore retailer connectors, deterministic optimization, receipt OCR, and Gemini + Google ADK orchestration are implemented in Phases 3–12.
+          Rashan360 AI is an adaptive household grocery affordability and consumer protection agent built for Pakistani households, combining official PBS feeds, local kiryana quotation digitization, deterministic budget optimization, three-layer receipt auditing, and Gemini + Google ADK orchestration.
         </p>
       </section>
 

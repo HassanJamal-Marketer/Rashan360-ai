@@ -81,8 +81,8 @@ export function DemoModeBanner() {
               <ShieldAlert className="h-4 w-4 shrink-0 text-[#92400E]" aria-hidden="true" />
               <span>
                 {language === 'ur'
-                  ? 'بلڈا تھون ڈیمو: صرف فرضی گھریلو معلومات استعمال کریں۔ سروس ری اسٹارٹ ہونے پر محفوظ ڈیٹا ری سیٹ ہو سکتا ہے۔'
-                  : 'Buildathon demo: use fictional household information only. Saved information may reset when the service restarts.'}
+                  ? 'عوامی ڈیمو: صرف فرضی گھریلو معلومات استعمال کریں۔ سروس ری اسٹارٹ ہونے پر محفوظ ڈیٹا ری سیٹ ہو سکتا ہے۔'
+                  : 'Public demo: use fictional household information only. Saved information may reset when the service restarts.'}
               </span>
             </div>
             {!demoMode && (

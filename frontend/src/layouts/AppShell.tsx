@@ -90,8 +90,8 @@ export function DesktopSidebar({
       </nav>
 
       {!collapsed && (
-        <div className="border-t border-[#E2E8F0] p-4 text-[11px] text-[#64748B]">
-          <p className="font-semibold text-[#0F172A]">Team Agents of Change</p>
+        <div className="border-t border-[#E2E8F0] p-4 text-[11px] text-[#475569]">
+          <p className="font-semibold text-[#0F172A]">Rashan360 AI</p>
           <p className="mt-0.5">{t.brandTagline}</p>
         </div>
       )}
