@@ -50,15 +50,24 @@ const PBS_COMMODITIES = [
   { id: 'cooking_oil', label: 'Cooking Oil', unit: 'L' as const },
   { id: 'vegetable_ghee', label: 'Vegetable Ghee', unit: 'kg' as const },
   { id: 'fresh_milk', label: 'Fresh Milk', unit: 'L' as const },
-  { id: 'eggs', label: 'Eggs', unit: 'unit' as const },
-  { id: 'chicken_live', label: 'Chicken (Live)', unit: 'kg' as const },
-  { id: 'daal_masoor', label: 'Daal Masoor', unit: 'kg' as const },
-  { id: 'daal_moong', label: 'Daal Moong', unit: 'kg' as const },
-  { id: 'daal_chana', label: 'Daal Chana', unit: 'kg' as const },
+  { id: 'eggs', label: 'Eggs (Farm)', unit: 'unit' as const },
+  { id: 'chicken', label: 'Chicken (Live)', unit: 'kg' as const },
+  { id: 'lentils', label: 'Lentils (Daal)', unit: 'kg' as const },
+  { id: 'chickpeas', label: 'Chickpeas (Chana)', unit: 'kg' as const },
+  { id: 'tea', label: 'Black Tea', unit: 'kg' as const },
+  { id: 'garlic', label: 'Garlic', unit: 'kg' as const },
   { id: 'onions', label: 'Onions', unit: 'kg' as const },
   { id: 'tomatoes', label: 'Tomatoes', unit: 'kg' as const },
   { id: 'potatoes', label: 'Potatoes', unit: 'kg' as const },
 ];
+
+function pbsSourceUrlFromRef(ref?: string | null): string {
+  const m = ref?.match(/Annex_(\d{2}\.\d{2}\.\d{4})\.xlsx/);
+  if (m) {
+    return `https://www.pbs.gov.pk/wp-content/uploads/2020/07/Annex_${m[1]}.xlsx`;
+  }
+  return 'https://www.pbs.gov.pk/content/weekly-sensitive-price-indicator-spi-for-the-week-ended-on-26-11-2026';
+}
 
 export function PricesPage() {
   const { demoMode, setDemoMode, effectivePrefs, t } = useAppState();
@@ -444,7 +453,16 @@ export function PricesPage() {
                           <td className="py-2 pr-3">{pt.pbs_minimum_pkr ? `PKR ${pt.pbs_minimum_pkr}` : '—'}</td>
                           <td className="py-2 pr-3 font-semibold">{pt.pbs_average_pkr ? `PKR ${pt.pbs_average_pkr}` : '—'}</td>
                           <td className="py-2 pr-3">{pt.pbs_maximum_pkr ? `PKR ${pt.pbs_maximum_pkr}` : '—'}</td>
-                          <td className="py-2 text-[#475569]">{pt.source_reference || 'PBS SPI'}</td>
+                          <td className="py-2 text-[#475569]">
+                            <a
+                              href={pbsSourceUrlFromRef(pt.source_reference)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-medium text-[#14532D] underline hover:text-[#15803D]"
+                            >
+                              {pt.source_reference || 'Official PBS Weekly SPI (pbs.gov.pk)'}
+                            </a>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -453,7 +471,28 @@ export function PricesPage() {
 
                 <p className="flex items-start gap-1.5 text-[11px] text-[#475569]">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{trends.methodology_note}</span>
+                  <span>
+                    {trends.methodology_note}{' '}
+                    Verify official releases directly at{' '}
+                    <a
+                      href="https://www.pbs.gov.pk/content/weekly-sensitive-price-indicator-spi-for-the-week-ended-on-26-11-2026"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#14532D] underline"
+                    >
+                      Pakistan Bureau of Statistics (pbs.gov.pk)
+                    </a>{' '}
+                    and Lahore retail pilot listings at{' '}
+                    <a
+                      href="https://www.getavenzo.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#14532D] underline"
+                    >
+                      Avenzo (getavenzo.com)
+                    </a>
+                    .
+                  </span>
                 </p>
               </>
             ) : (
