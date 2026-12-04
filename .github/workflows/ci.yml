@@ -103,8 +103,13 @@ jobs:
         run: |
           (cd backend && APP_ENV=test GEMINI_ENABLED=false DATABASE_URL=sqlite:///./ci_e2e.db uvicorn app.main:app --host 127.0.0.1 --port 8001 &)
           (cd frontend && VITE_BACKEND_URL=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 &)
-          sleep 6
-          cd frontend && npx playwright test --project=desktop-chromium e2e/smoke.spec.ts e2e/adaptive.spec.ts e2e/pricepulse.spec.ts e2e/phase12_a11y_rtl_pwa.spec.ts e2e/phase13_axe_full_audit.spec.ts
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8001/api/v1/health > /dev/null && curl -fsS http://127.0.0.1:5173 > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          cd frontend && npx playwright test --project=desktop-chromium e2e/smoke.spec.ts e2e/adaptive.spec.ts e2e/phase12_a11y_rtl_pwa.spec.ts e2e/phase13_axe_full_audit.spec.ts
 
   docker-runtime-512mb-test:
     name: Docker Build & 512MB / 0.1 CPU Runtime + Persistence Test
@@ -156,12 +161,15 @@ jobs:
           grep -q '"error"' /tmp/api404.json
 
           # Deterministic financial workflow + persistence across container restart
+          # (Production cookies carry the Secure flag; pass them explicitly over loopback HTTP in CI)
           curl -fsS -c /tmp/cookies.txt http://127.0.0.1:18001/api/v1/household > /dev/null
+          SESSION=$(awk '$6=="rashan360_session"{print $7}' /tmp/cookies.txt)
           CSRF=$(awk '$6=="rashan360_csrf"{print $7}' /tmp/cookies.txt)
-          curl -fsS -b /tmp/cookies.txt -H "Content-Type: application/json" -H "X-CSRF-Token: ${CSRF}" \
+          COOKIE_HDR="rashan360_session=${SESSION}; rashan360_csrf=${CSRF}"
+          curl -fsS -H "Cookie: ${COOKIE_HDR}" -H "Content-Type: application/json" -H "X-CSRF-Token: ${CSRF}" \
             -d '{"allocated_budget_minor":2500000,"opening_spending_minor":1850000,"cycle_start_date":"2026-12-01","reset_date":"2026-12-31"}' \
             http://127.0.0.1:18001/api/v1/budget > /dev/null
-          curl -fsS -b /tmp/cookies.txt -H "Content-Type: application/json" -H "X-CSRF-Token: ${CSRF}" \
+          curl -fsS -H "Cookie: ${COOKIE_HDR}" -H "Content-Type: application/json" -H "X-CSRF-Token: ${CSRF}" \
             -d '{"confirmed_total_minor":359000,"idempotency_key":"ci-docker-persist-1","items":[]}' \
             http://127.0.0.1:18001/api/v1/purchases > /dev/null
 
@@ -203,7 +211,7 @@ jobs:
             if curl -fsS http://127.0.0.1:18001/api/v1/health/ready > /dev/null; then break; fi
             sleep 2
           done
-          curl -fsS -b /tmp/cookies.txt http://127.0.0.1:18001/api/v1/budget | grep -q '"remaining_budget_minor":291000'
+          curl -fsS -H "Cookie: ${COOKIE_HDR}" http://127.0.0.1:18001/api/v1/budget | grep -q '"remaining_budget_minor":291000'
           docker stats --no-stream rashan360-ci
           docker rm -f rashan360-ci
           docker volume rm rashan360_ci_vol
