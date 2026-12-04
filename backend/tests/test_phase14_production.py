@@ -61,7 +61,18 @@ def test_health_liveness_readiness_and_production_headers_and_cookies(tmp_path: 
 
 def test_single_origin_spa_serving_and_api_404_isolation(tmp_path: Path):
     dist_dir = Path(__file__).resolve().parents[2] / "frontend" / "dist"
-    assert (dist_dir / "index.html").is_file(), "Run `npm run build` in frontend first"
+    if not (dist_dir / "index.html").is_file():
+        dist_dir = tmp_path / "dist"
+        (dist_dir / "assets").mkdir(parents=True, exist_ok=True)
+        (dist_dir / "index.html").write_text(
+            '<!doctype html><html><body><div id="root"></div></body></html>',
+            encoding="utf-8",
+        )
+        (dist_dir / "manifest.webmanifest").write_text(
+            '{"name":"Rashan360 AI"}',
+            encoding="utf-8",
+        )
+        (dist_dir / "sw.js").write_text("// test sw\n", encoding="utf-8")
 
     db_file = tmp_path / "spa_check.db"
     db_url = f"sqlite:///{db_file.as_posix()}"
