@@ -8,7 +8,7 @@
 ---
 
 ## Live Temporary Public Demonstration URL
-- **Public HTTPS PWA URL**: `https://memorial-cambridge-societies-enrolled.trycloudflare.com`
+- **Public HTTPS PWA URL**: `https://oakland-approve-tee-oliver.trycloudflare.com`
 - **Hosting Mechanism**: Free Cloudflare Quick Tunnel (`cloudflared 2026.11.2`) targeting ONLY the isolated loopback production server (`http://127.0.0.1:8080`, `demo_public.db`).
 - **Important Temporary Tunnel Disclosures**:
   - This is a **temporary Buildathon demonstration link**, NOT permanent cloud hosting.

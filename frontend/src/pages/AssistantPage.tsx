@@ -43,6 +43,51 @@ const QUICK_ACTIONS = [
   'Explain my budget shortfall.',
 ] as const;
 
+function renderCleanMessage(content: string) {
+  const lines = content.split('\n');
+  return lines.map((rawLine, lineIdx) => {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      return <div key={lineIdx} className="h-2" />;
+    }
+
+    const headingMatch = trimmed.match(/^#{1,6}\s+(.*)$/);
+    const isHeading = Boolean(headingMatch);
+    let lineText = headingMatch ? headingMatch[1] : rawLine;
+
+    // Convert markdown bullet markers ("* " or "- ") to clean bullets
+    lineText = lineText.replace(/^(\s*)[*-]\s+/, '$1• ');
+    // Strip inline backticks
+    lineText = lineText.replace(/`([^`]+)`/g, '$1');
+
+    // Parse **bold** segments into <strong> and strip stray single asterisks
+    const parts = lineText.split(/(\*\*[^*]+\*\*)/g).filter(Boolean);
+    const nodes = parts.map((part, pIdx) => {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        return (
+          <strong key={pIdx} className="font-semibold text-[#0F172A]">
+            {part.slice(2, -2)}
+          </strong>
+        );
+      }
+      return <span key={pIdx}>{part.replace(/\*/g, '')}</span>;
+    });
+
+    if (isHeading) {
+      return (
+        <p key={lineIdx} className="mt-1 font-semibold text-[#14532D]">
+          {nodes}
+        </p>
+      );
+    }
+    return (
+      <p key={lineIdx} className="leading-relaxed">
+        {nodes}
+      </p>
+    );
+  });
+}
+
 export function AssistantPage() {
   const { demoMode, t } = useAppState();
   const [searchParams] = useSearchParams();
@@ -375,7 +420,11 @@ export function AssistantPage() {
                           : 'me-4 border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A]'
                       }`}
                     >
-                      <p className="whitespace-pre-wrap">{msg.content}</p>
+                      {msg.role === 'user' ? (
+                        <p className="whitespace-pre-wrap">{msg.content}</p>
+                      ) : (
+                        <div className="space-y-1">{renderCleanMessage(msg.content)}</div>
+                      )}
 
                       {/* Validated Structured Cards directly from backend tools */}
                       {msg.structured_cards && msg.structured_cards.length > 0 && (

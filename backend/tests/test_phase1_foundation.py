@@ -57,6 +57,7 @@ def test_version_endpoint(client: TestClient) -> None:
         "app_name": "Rashan360 AI",
         "version": "0.1.0-test",
         "environment": "test",
+        "public_buildathon_demo": False,
     }
     assert "gemini_api_key" not in body
 

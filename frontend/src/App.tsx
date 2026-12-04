@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
+import { SplashScreen } from './components/shared/SplashScreen';
 import { LoadingSkeleton } from './components/shared/StatusComponents';
 import { AppStateProvider } from './context/AppStateContext';
 import { AppShell } from './layouts/AppShell';
@@ -37,6 +38,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <AppStateProvider>
+        <SplashScreen />
         <BrowserRouter>
           <AppRoutes />
         </BrowserRouter>
