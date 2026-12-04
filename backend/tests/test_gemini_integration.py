@@ -23,6 +23,7 @@ def _make_settings(tmp_path: Path, api_key: str | None = None) -> Settings:
         cors_origins="http://127.0.0.1:5173",
         log_level="WARNING",
         demo_mode=False,
+        gemini_enabled=True,
         gemini_api_key=api_key,
     )
 

@@ -83,8 +83,13 @@ def test_database_connectivity(tmp_path: Path) -> None:
         bad_engine.dispose()
 
 
-def test_configuration_defaults_without_gemini_key() -> None:
+def test_configuration_defaults_without_gemini_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Settings initialize cleanly for Phase 1 without requiring a Gemini API key."""
+    monkeypatch.delenv("APP_ENV", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_ENABLED", raising=False)
     settings = Settings(_env_file=None)
     assert settings.app_name == "Rashan360 AI"
     assert settings.app_env == "development"

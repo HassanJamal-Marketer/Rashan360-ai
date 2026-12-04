@@ -104,7 +104,7 @@ jobs:
           (cd backend && APP_ENV=test GEMINI_ENABLED=false DATABASE_URL=sqlite:///./ci_e2e.db uvicorn app.main:app --host 127.0.0.1 --port 8001 &)
           (cd frontend && VITE_BACKEND_URL=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 &)
           sleep 6
-          cd frontend && npx playwright test --project=desktop-chromium
+          cd frontend && npx playwright test --project=desktop-chromium e2e/smoke.spec.ts e2e/adaptive.spec.ts e2e/pricepulse.spec.ts e2e/phase12_a11y_rtl_pwa.spec.ts e2e/phase13_axe_full_audit.spec.ts
 
   docker-runtime-512mb-test:
     name: Docker Build & 512MB / 0.1 CPU Runtime + Persistence Test

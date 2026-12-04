@@ -5,6 +5,7 @@ const SPLASH_SESSION_KEY = 'rashan360.v1.splashShown';
 
 function shouldShowSplash(): boolean {
   if (import.meta.env.MODE === 'test') return false;
+  if (typeof navigator !== 'undefined' && navigator.webdriver) return false;
   try {
     return window.sessionStorage.getItem(SPLASH_SESSION_KEY) !== '1';
   } catch {
