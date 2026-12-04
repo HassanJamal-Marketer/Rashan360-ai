@@ -185,7 +185,7 @@ jobs:
           from app.agents.tool_registry import TOOL_GROUP_CATALOG
           from app.services.ai.upload_validator import validate_and_sanitize_image
           from google.adk.agents import Agent
-          tool_count = sum(len(v) for v in TOOL_GROUP_CATALOG.values())
+          tool_count = sum(len(g['tools']) for g in TOOL_GROUP_CATALOG)
           _agent = Agent(name='rashan360_ci_probe', model='gemini-3.5-flash-lite')
           raw = Path('/app/frontend/dist/samples/sample_printed_receipt.png').read_bytes()
           img = validate_and_sanitize_image(raw, declared_content_type='image/png', max_file_size_bytes=10485760)
