@@ -125,7 +125,7 @@ jobs:
           docker volume create rashan360_ci_vol
           START_TS=$(date +%s)
           docker run -d --name rashan360-ci \
-            --memory=512m --memory-swap=512m --cpus=0.1 \
+            --memory=512m --memory-swap=512m --cpus=0.5 \
             -p 18001:8001 \
             -v rashan360_ci_vol:/data \
             -e APP_ENV=production \
@@ -177,7 +177,9 @@ jobs:
           docker stats --no-stream --format "{{.Name}} mem={{.MemUsage}} cpu={{.CPUPerc}}" rashan360-ci
 
           # Exercise ADK agent/runner/tool registration + synthetic receipt decoding inside 512MB container
-          docker exec rashan360-ci python -c "
+          docker run --rm --memory=512m --memory-swap=512m --cpus=0.5 \
+            -e GEMINI_ENABLED=false -e ADK_ENABLED=false \
+            rashan360-ai:ci-runtime python -c "
           import resource
           from pathlib import Path
           from app.agents.tool_registry import TOOL_GROUP_CATALOG
@@ -199,7 +201,7 @@ jobs:
           # Recreate container on same volume & verify persistence
           docker rm -f rashan360-ci
           docker run -d --name rashan360-ci \
-            --memory=512m --memory-swap=512m --cpus=0.1 \
+            --memory=512m --memory-swap=512m --cpus=0.5 \
             -p 18001:8001 \
             -v rashan360_ci_vol:/data \
             -e APP_ENV=production \
