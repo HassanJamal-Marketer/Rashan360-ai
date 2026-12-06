@@ -65,3 +65,6 @@ Desktop.ini
 scratch/
 frontend/playwright-report/
 frontend/test-results/
+
+# Local Buildathon submission binaries (kept out of Git)
+submission_kit/
